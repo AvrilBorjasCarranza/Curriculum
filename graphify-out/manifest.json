@@ -250,5 +250,563 @@
     "seen": 1795113905.8987575,
     "ast_hash": "eb87faf942e0fe732af6e3c75a232ea0",
     "semantic_hash": "eb87faf942e0fe732af6e3c75a232ea0"
+  },
+  "pulpos-mystery-box/diseno/gen_envoltorio.py": {
+    "mtime": 1795325154.801493,
+    "seen": 1797223580.13777,
+    "ast_hash": "049cd7ff170937e4368c968113a35821",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/gen_prueba_letras.py": {
+    "mtime": 1795237609.8043494,
+    "seen": 1797223580.1377835,
+    "ast_hash": "1d577b8b2d3285ee1d66a35b92686c45",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_burbujas.py": {
+    "mtime": 1795323598.8652701,
+    "seen": 1797223580.1377878,
+    "ast_hash": "39c94c46d483a338e7adb14992db4d8d",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_burbujas_v2.py": {
+    "mtime": 1795323675.5720408,
+    "seen": 1797223580.1377904,
+    "ast_hash": "a35d33b9a74684ea4d0f3859374726a2",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_burbujas_v3.py": {
+    "mtime": 1795323832.899534,
+    "seen": 1797223580.1377926,
+    "ast_hash": "bdf3048ad05ac227c20c3e95af8fe341",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_jingles.py": {
+    "mtime": 1795319813.7106748,
+    "seen": 1797223580.1377947,
+    "ast_hash": "604803a7e66933a6be932b564f04eaa3",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_jingles_v2.py": {
+    "mtime": 1795319941.5715644,
+    "seen": 1797223580.1377969,
+    "ast_hash": "09b68df552376a3d9eea99bf59d612bf",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_jingles_v3.py": {
+    "mtime": 1795320096.945272,
+    "seen": 1797223580.1377985,
+    "ast_hash": "922a40eca8887803eac7879d1b66214c",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/generar_pops.py": {
+    "mtime": 1795323958.6678789,
+    "seen": 1797223580.1378007,
+    "ast_hash": "09db48ae4da1ee6388a761e99800725e",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/simulacion/resultado.json": {
+    "mtime": 1795301033.700676,
+    "seen": 1797223580.137803,
+    "ast_hash": "40e6fe5061a85ad3a09c407dc5ad4e58",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/simulacion/simular.py": {
+    "mtime": 1795301033.6757476,
+    "seen": 1797223580.1378047,
+    "ast_hash": "afa79cb6a4abda39bee11d6db2d605f0",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/video3d/giro_pulpo.py": {
+    "mtime": 1795319505.0233486,
+    "seen": 1797223580.1378071,
+    "ast_hash": "2b38568ec71c81a66c85a27dbd88c634",
+    "semantic_hash": ""
+  },
+  "reel-3d/assets/escena/capas.json": {
+    "mtime": 1795329551.2615185,
+    "seen": 1797223580.1378095,
+    "ast_hash": "38fc9b164b7b779f4260b35542e3f1ea",
+    "semantic_hash": ""
+  },
+  "reel-3d/hyperframes.json": {
+    "mtime": 1795320357.4673414,
+    "seen": 1797223580.1378112,
+    "ast_hash": "7b33c6cb9ecfe380a4657c509ff8af33",
+    "semantic_hash": ""
+  },
+  "reel-3d/meta.json": {
+    "mtime": 1795320357.4702847,
+    "seen": 1797223580.137813,
+    "ast_hash": "31d24f2a9ba3a33f9e645ca19acfa381",
+    "semantic_hash": ""
+  },
+  "reel-3d/package.json": {
+    "mtime": 1795320357.4697638,
+    "seen": 1797223580.1378148,
+    "ast_hash": "08c9aa462ac1cf3efdf512c39c695950",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/anim_camara.py": {
+    "mtime": 1795341761.3807342,
+    "seen": 1797223580.1378167,
+    "ast_hash": "9d62e0348f9fc6b1e8d50531526b87c9",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/anim_pulpo.py": {
+    "mtime": 1795327955.7669382,
+    "seen": 1797223580.1378183,
+    "ast_hash": "0a33855803e37ff03570da3537b49277",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/escena_playa.py": {
+    "mtime": 1795329378.3713667,
+    "seen": 1797223580.1378202,
+    "ast_hash": "bf155ab46cdea6ec4f3267522b6dcc81",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/gen_3d.py": {
+    "mtime": 1795336531.431015,
+    "seen": 1797223580.137822,
+    "ast_hash": "71657ba584e76ae061c3c9bc6bb1cd59",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/montar_camara.sh": {
+    "mtime": 1795338410.6053674,
+    "seen": 1797223580.1378238,
+    "ast_hash": "a75d6affb0c93ff50bcc8af8bf6cd01f",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/pulir_capas.py": {
+    "mtime": 1795322556.3987372,
+    "seen": 1797223580.1378255,
+    "ast_hash": "626f0a1a18113eecd300bdcd8793e7b0",
+    "semantic_hash": ""
+  },
+  "reel-3d/tools/serie_pulpo.py": {
+    "mtime": 1795400796.711327,
+    "seen": 1797223580.1378274,
+    "ast_hash": "1bff03b9ff632ac5efc37cb5b962bea3",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/checks/09e3f41d-3d10-4f31-92a3-9b868dfb9b05.json": {
+    "mtime": 1795556898.508878,
+    "seen": 1797223580.1378498,
+    "ast_hash": "1b3a956f754f94d886a000aee61987da",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/checks/9d2b72f4-a07c-4a26-a9f1-ab4179d43402.json": {
+    "mtime": 1795556833.312874,
+    "seen": 1797223580.137852,
+    "ast_hash": "1b3a956f754f94d886a000aee61987da",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/checks/d4d9be08-e42b-4798-927d-8917c586b36e.json": {
+    "mtime": 1795556641.5168626,
+    "seen": 1797223580.1378539,
+    "ast_hash": "dd81720120d27777f7f71062494c57d0",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/snapshots/2ee9bb94-b3ab-47ab-8ef6-2510a4c0f750/.capture-owner.json": {
+    "mtime": 1795556664.7377157,
+    "seen": 1797223580.137856,
+    "ast_hash": "0989a57a7d791c91301cf32d971d1808",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/snapshots/30e64bf0-41be-4332-909d-d7e0983589e7/.capture-owner.json": {
+    "mtime": 1795556691.9025583,
+    "seen": 1797223580.1378584,
+    "ast_hash": "9e184969bf1a32ffc56d3c0015159bfc",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/snapshots/bfc665d7-1271-4124-a09e-659734984c62/.capture-owner.json": {
+    "mtime": 1795556811.6438293,
+    "seen": 1797223580.13786,
+    "ast_hash": "120a4758258d2d59b53e8f278a6cfd86",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/artifacts/snapshots/d6ec9b7f-948c-4a60-8fcc-5b18eb8d5a21/.capture-owner.json": {
+    "mtime": 1795556650.0553062,
+    "seen": 1797223580.1378622,
+    "ast_hash": "1a73ad593efe061ae317231536295ae8",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/cache/check.json": {
+    "mtime": 1795556898.568878,
+    "seen": 1797223580.1378639,
+    "ast_hash": "65cf7ff2a4637ff7c735d06a572c5a21",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/render-outputs.json": {
+    "mtime": 1795556900.4012089,
+    "seen": 1797223580.1378658,
+    "ast_hash": "3a0b2139e9800b1a1a1c41b8b2fe79f3",
+    "semantic_hash": ""
+  },
+  "reel-impresion/.hyperframes/video-state.json": {
+    "mtime": 1795556927.3388069,
+    "seen": 1797223580.1378675,
+    "ast_hash": "b136cb3cc632f4de637963060a73d232",
+    "semantic_hash": ""
+  },
+  "reel-impresion/hyperframes.json": {
+    "mtime": 1795556629.3657236,
+    "seen": 1797223580.1378694,
+    "ast_hash": "7b33c6cb9ecfe380a4657c509ff8af33",
+    "semantic_hash": ""
+  },
+  "reel-impresion/meta.json": {
+    "mtime": 1795556629.4423769,
+    "seen": 1797223580.1378708,
+    "ast_hash": "7de2e0911bb4aa75b114b236eeeacf2b",
+    "semantic_hash": ""
+  },
+  "reel-impresion/package.json": {
+    "mtime": 1795556629.4423769,
+    "seen": 1797223580.1378727,
+    "ast_hash": "86daaf7a1f6cb7fead624fcdc2a7b745",
+    "semantic_hash": ""
+  },
+  "reel-impresion/tools/gen_impresion.py": {
+    "mtime": 1795556893.755676,
+    "seen": 1797223580.1378744,
+    "ast_hash": "08fde9d760b072a7d15090fd58ea88c3",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/artifacts/checks/311cdc24-f3ce-42ec-b0b9-7eafde612422.json": {
+    "mtime": 1795401856.5298786,
+    "seen": 1797223580.1378763,
+    "ast_hash": "d9d7d3e3b5c976554943965ae0245674",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/artifacts/checks/a06e14ca-3cb4-4cd9-88eb-0e38d7df6755.json": {
+    "mtime": 1795402675.0179274,
+    "seen": 1797223580.137878,
+    "ast_hash": "ff9e1cc886899615bdef5e2313952c1b",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/artifacts/checks/d4465788-3cc7-4fa0-bf2e-b4c26468770d.json": {
+    "mtime": 1795402990.0619462,
+    "seen": 1797223580.1378798,
+    "ast_hash": "8c761b48595a7ac7e6149bace53273e1",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/artifacts/snapshots/dfa89986-43b2-446b-8cb3-eeb4bf82eb22/.capture-owner.json": {
+    "mtime": 1795401868.8796837,
+    "seen": 1797223580.1378815,
+    "ast_hash": "718ebee7b2a449f7284615afc11adb22",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/cache/check.json": {
+    "mtime": 1795402990.165946,
+    "seen": 1797223580.1378834,
+    "ast_hash": "f06986015aacb05d78cab081b1f55724",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/render-outputs.json": {
+    "mtime": 1795402992.9840548,
+    "seen": 1797223580.137885,
+    "ast_hash": "58a869e127928e0105183bd8b55827cb",
+    "semantic_hash": ""
+  },
+  "reel-proceso/.hyperframes/video-state.json": {
+    "mtime": 1795403030.7819486,
+    "seen": 1797223580.137887,
+    "ast_hash": "51dde0bbdccfe41721a0264a50513b60",
+    "semantic_hash": ""
+  },
+  "reel-proceso/hyperframes.json": {
+    "mtime": 1795401467.4718146,
+    "seen": 1797223580.1378903,
+    "ast_hash": "7b33c6cb9ecfe380a4657c509ff8af33",
+    "semantic_hash": ""
+  },
+  "reel-proceso/meta.json": {
+    "mtime": 1795401467.4757452,
+    "seen": 1797223580.137892,
+    "ast_hash": "7ef790d5192bfa1583abd38bf434c05c",
+    "semantic_hash": ""
+  },
+  "reel-proceso/package.json": {
+    "mtime": 1795401467.4757452,
+    "seen": 1797223580.137894,
+    "ast_hash": "5585dea74eb4fffe8fe53325f5cc74d0",
+    "semantic_hash": ""
+  },
+  "reel-proceso/tools/gen_proceso.py": {
+    "mtime": 1795402801.7067127,
+    "seen": 1797223580.1378958,
+    "ast_hash": "7598c505831634280f782621b6c84e4b",
+    "semantic_hash": ""
+  },
+  "reel-proceso/tools/proceso.py": {
+    "mtime": 1795402801.7029257,
+    "seen": 1797223580.1378977,
+    "ast_hash": "00d0dea7afbdfd3082f1dc2272f98c1a",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/artifacts/checks/20d64589-ae80-4066-8ba2-a0e67d587257.json": {
+    "mtime": 1795643061.9008124,
+    "seen": 1797223580.137927,
+    "ast_hash": "115154d581294c812f439052df75c34c",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/artifacts/checks/9ec80762-04ef-4993-ab2c-f1db98def7cd.json": {
+    "mtime": 1795403549.3499794,
+    "seen": 1797223580.1379292,
+    "ast_hash": "5202612c18aaaebc734575a2a79e2cd6",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/artifacts/snapshots/a37278fe-eb30-412f-a82d-9318afc59dab/.capture-owner.json": {
+    "mtime": 1795403561.23398,
+    "seen": 1797223580.1379313,
+    "ast_hash": "d8b00798113dc9dd369e349b55f421fa",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/cache/check.json": {
+    "mtime": 1795643061.9248123,
+    "seen": 1797223580.137933,
+    "ast_hash": "fe9636223d3319e1b868c8a3ff02914c",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/render-outputs.json": {
+    "mtime": 1795643064.5654893,
+    "seen": 1797223580.137935,
+    "ast_hash": "dec8c2aa01540fe8543e6a490f7bed6e",
+    "semantic_hash": ""
+  },
+  "reel-serie1/.hyperframes/video-state.json": {
+    "mtime": 1795643097.325114,
+    "seen": 1797223580.1379366,
+    "ast_hash": "fa54af5c9823fa2751b17c497017c076",
+    "semantic_hash": ""
+  },
+  "reel-serie1/assets/escena/capas.json": {
+    "mtime": 1795400827.1938176,
+    "seen": 1797223580.1379387,
+    "ast_hash": "38fc9b164b7b779f4260b35542e3f1ea",
+    "semantic_hash": ""
+  },
+  "reel-serie1/hyperframes.json": {
+    "mtime": 1795400826.6415114,
+    "seen": 1797223580.1379402,
+    "ast_hash": "7b33c6cb9ecfe380a4657c509ff8af33",
+    "semantic_hash": ""
+  },
+  "reel-serie1/meta.json": {
+    "mtime": 1795400826.6437912,
+    "seen": 1797223580.137942,
+    "ast_hash": "255674b1c8ecce284c6decd8cc2ee712",
+    "semantic_hash": ""
+  },
+  "reel-serie1/package.json": {
+    "mtime": 1795400826.6437912,
+    "seen": 1797223580.1379437,
+    "ast_hash": "0ead5d1f0a8a79f73649ba4771e52dd1",
+    "semantic_hash": ""
+  },
+  "reel-serie1/tools/gen_serie1.py": {
+    "mtime": 1795643043.7614834,
+    "seen": 1797223580.1379457,
+    "ast_hash": "03dcf30bc534012cf73ace11bf74e105",
+    "semantic_hash": ""
+  },
+  "reels-variantes/hyperframes.json": {
+    "mtime": 1795129605.1623604,
+    "seen": 1797223580.1379473,
+    "ast_hash": "7b33c6cb9ecfe380a4657c509ff8af33",
+    "semantic_hash": ""
+  },
+  "reels-variantes/meta.json": {
+    "mtime": 1795129605.1589766,
+    "seen": 1797223580.1379492,
+    "ast_hash": "7fe0b8bf0742458b4c6c576b5db4f4ca",
+    "semantic_hash": ""
+  },
+  "reels-variantes/package.json": {
+    "mtime": 1795129605.1671355,
+    "seen": 1797223580.1379511,
+    "ast_hash": "19e5e226dd430c049ef7957f481be46b",
+    "semantic_hash": ""
+  },
+  "reels-variantes/tools/gen_variant.py": {
+    "mtime": 1795130025.2328525,
+    "seen": 1797223580.137953,
+    "ast_hash": "3cadd9e4fd908786dede73c3c126cb96",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/CONCEPTO.md": {
+    "mtime": 1795556874.3557384,
+    "seen": 1797223580.1379547,
+    "ast_hash": "22aee514cc60a096ff78da406a39a0f2",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/RESUMEN-PARA-NUEVO-CHAT.md": {
+    "mtime": 1797222986.0275457,
+    "seen": 1797223580.1379566,
+    "ast_hash": "a3329856ecc50bd8037ff62eb009c338",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/calidad/goutte.html": {
+    "mtime": 1795304672.1520157,
+    "seen": 1797223580.1379583,
+    "ast_hash": "c5568ee463ecbc86441b4b55097b924c",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/costes/prix.html": {
+    "mtime": 1795297008.017962,
+    "seen": 1797223580.1379602,
+    "ast_hash": "2c38d4bf55c6b89b1886c3102efbfad9",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/comparacion-nombres.html": {
+    "mtime": 1795325154.836728,
+    "seen": 1797223580.137962,
+    "ast_hash": "6304d05ff99b8dd5de998a35162ce816",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/envoltorio-plano.html": {
+    "mtime": 1795325154.8362262,
+    "seen": 1797223580.1379638,
+    "ast_hash": "2a77981c1e5514edfb93c5c2018451f6",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/personajes.html": {
+    "mtime": 1795325154.8369498,
+    "seen": 1797223580.1379657,
+    "ast_hash": "d8f6a09623e8c29f31f5f7d46b9bfd55",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/prueba-letras.html": {
+    "mtime": 1795237609.8193586,
+    "seen": 1797223580.1379673,
+    "ast_hash": "95ed7c750d20e19db4cf3ef0db4bd775",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/diseno/pulpos/LEEME.md": {
+    "mtime": 1795312163.0752754,
+    "seen": 1797223580.1379695,
+    "ast_hash": "233f4f606f0e522ab99d445eefba920a",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/guiones-semana1.md": {
+    "mtime": 1795400298.109786,
+    "seen": 1797223580.1379712,
+    "ast_hash": "590325545435e5476a723f7e88c84cfd",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/logo/logo.html": {
+    "mtime": 1795319294.7311761,
+    "seen": 1797223580.137973,
+    "ast_hash": "a18ad0d39840cc1ff3782620274b38c1",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/logo/logo_build.html": {
+    "mtime": 1795319306.379361,
+    "seen": 1797223580.1379747,
+    "ast_hash": "bfa29d9124a9ffe4e7c06fb36124877c",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/musica-opciones/CREDITOS.md": {
+    "mtime": 1795323968.5776513,
+    "seen": 1797223580.1379766,
+    "ast_hash": "e0aaf38379d5cedb2e75f74927d4798b",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/registro-videos.md": {
+    "mtime": 1797223563.3515801,
+    "seen": 1797223580.1379783,
+    "ast_hash": "e10aac6a9df9e32edf961906f5467f9e",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/video3d/titulo.html": {
+    "mtime": 1795318634.134194,
+    "seen": 1797223580.1379802,
+    "ast_hash": "88cb2f12dd9f6d15e4ac3082082f6687",
+    "semantic_hash": ""
+  },
+  "reel-3d/AGENTS.md": {
+    "mtime": 1795320357.467995,
+    "seen": 1797223580.137982,
+    "ast_hash": "363a865d078ba5e928a962eef7fe4a3f",
+    "semantic_hash": ""
+  },
+  "reel-3d/index.html": {
+    "mtime": 1795342717.3089144,
+    "seen": 1797223580.1379838,
+    "ast_hash": "c440d26515b9d5ed2bbb3ff8cc92f6cd",
+    "semantic_hash": ""
+  },
+  "reel-impresion/AGENTS.md": {
+    "mtime": 1795556629.365562,
+    "seen": 1797223580.137993,
+    "ast_hash": "363a865d078ba5e928a962eef7fe4a3f",
+    "semantic_hash": ""
+  },
+  "reel-impresion/LEEME.md": {
+    "mtime": 1795556545.344657,
+    "seen": 1797223580.1379952,
+    "ast_hash": "68be3d3157ddaf746578d7e92e5c15a6",
+    "semantic_hash": ""
+  },
+  "reel-impresion/index.html": {
+    "mtime": 1795556893.7694428,
+    "seen": 1797223580.1379972,
+    "ast_hash": "92924488b0db2fddbfe11672c98851ed",
+    "semantic_hash": ""
+  },
+  "reel-proceso/AGENTS.md": {
+    "mtime": 1795401467.4718413,
+    "seen": 1797223580.137999,
+    "ast_hash": "363a865d078ba5e928a962eef7fe4a3f",
+    "semantic_hash": ""
+  },
+  "reel-proceso/index.html": {
+    "mtime": 1795402801.7827606,
+    "seen": 1797223580.138001,
+    "ast_hash": "602680a7484843b497dfdfa49910d775",
+    "semantic_hash": ""
+  },
+  "reel-serie1/AGENTS.md": {
+    "mtime": 1795400826.6416059,
+    "seen": 1797223580.1380532,
+    "ast_hash": "363a865d078ba5e928a962eef7fe4a3f",
+    "semantic_hash": ""
+  },
+  "reel-serie1/index.html": {
+    "mtime": 1795643043.7888112,
+    "seen": 1797223580.138055,
+    "ast_hash": "f7164570dbc3765d3acbcc8fddebe5dc",
+    "semantic_hash": ""
+  },
+  "reels-variantes/AGENTS.md": {
+    "mtime": 1795129605.1682737,
+    "seen": 1797223580.1380572,
+    "ast_hash": "363a865d078ba5e928a962eef7fe4a3f",
+    "semantic_hash": ""
+  },
+  "reels-variantes/index.html": {
+    "mtime": 1795130025.2509234,
+    "seen": 1797223580.138059,
+    "ast_hash": "591e22509294b7e01a3faa39bff287a4",
+    "semantic_hash": ""
+  },
+  "reel-3d/assets/camara/giroA.webm": {
+    "mtime": 1795342707.2952511,
+    "seen": 1797223580.1380608,
+    "ast_hash": "55aa7fc8203e08511066b8a30f44e13e",
+    "semantic_hash": ""
+  },
+  "reel-3d/assets/pulpo/giro.webm": {
+    "mtime": 1795329145.845959,
+    "seen": 1797223580.1380625,
+    "ast_hash": "d875862491a128ecb00d5b490f0fbe55",
+    "semantic_hash": ""
+  },
+  "reel-serie1/assets/pulpo/giro.webm": {
+    "mtime": 1795484117.0092554,
+    "seen": 1797223580.1380644,
+    "ast_hash": "81c9adec0b4651cb7e5712b9f65aa922",
+    "semantic_hash": ""
   }
 }
