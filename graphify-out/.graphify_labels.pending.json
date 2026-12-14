@@ -6,12 +6,12 @@
   "9": "escena_playa.py",
   "10": "Proyecto: mystery box de llaveros-pulpo (RenardLab3D)",
   "12": "gen_envoltorio.py",
-  "13": "generar_burbujas.py",
+  "13": "generar_burbujas_v2.py",
   "14": "generar_pops.py",
   "15": "Resumen para continuar en otro chat (14 dic 2026)",
   "17": "Guiones de la semana 1 (23–29 nov 2026): solo el violeta está revelado",
   "18": "reel-3d/hyperframes.json",
-  "19": "anim_pulpo.py",
+  "19": "anim_camara.py",
   "20": "reel-impresion/hyperframes.json",
   "21": "reel-proceso/hyperframes.json",
   "22": "reel-serie1/hyperframes.json",
@@ -30,5 +30,6 @@
   "35": "Opciones de música (previews de 16 s) — licencias a confirmar en la fuente antes de usar",
   "36": "montar_camara.sh",
   "37": "reel-impresion/LEEME.md",
-  "38": "pulpos/LEEME.md"
+  "38": "pulpos/LEEME.md",
+  "39": "Guía: conectar Instagram a la skill (API oficial, gratis)"
 }

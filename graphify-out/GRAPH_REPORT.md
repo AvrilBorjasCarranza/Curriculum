@@ -1,17 +1,17 @@
 # Graph Report - Curriculum  (2026-12-14)
 
 ## Corpus Check
-- 98 files · ~93,223 words
+- 99 files · ~93,783 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 8, .woff2 8, .stl 2)
 
 ## Summary
-- 614 nodes · 957 edges · 39 communities (34 shown, 5 thin omitted)
+- 624 nodes · 966 edges · 40 communities (35 shown, 5 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 44 edges (avg confidence: 0.86)
 - Token cost: 270,984 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `70884ebd`
+- Built from commit: `8bdbef03`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,13 +29,13 @@
 - Proyecto: mystery box de llaveros-pulpo (RenardLab3D)
 - Long Reel npm Scripts
 - gen_envoltorio.py
-- generar_burbujas.py
+- generar_burbujas_v2.py
 - generar_pops.py
 - Resumen para continuar en otro chat (14 dic 2026)
 - Guide Media Loader
 - Guiones de la semana 1 (23–29 nov 2026): solo el violeta está revelado
 - reel-3d/hyperframes.json
-- anim_pulpo.py
+- anim_camara.py
 - reel-impresion/hyperframes.json
 - reel-proceso/hyperframes.json
 - reel-serie1/hyperframes.json
@@ -54,6 +54,7 @@
 - Opciones de música (previews de 16 s) — licencias a confirmar en la fuente antes de usar
 - montar_camara.sh
 - reel-impresion/LEEME.md
+- Guía: conectar Instagram a la skill (API oficial, gratis)
 
 ## God Nodes (most connected - your core abstractions)
 1. `Proyecto: mystery box de llaveros-pulpo (RenardLab3D)` - 23 edges
@@ -62,9 +63,9 @@
 4. `build()` - 14 edges
 5. `build()` - 14 edges
 6. `build()` - 14 edges
-7. `build()` - 13 edges
+7. `scene_file()` - 13 edges
 8. `build()` - 13 edges
-9. `scene_file()` - 13 edges
+9. `build()` - 13 edges
 10. `build()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -89,7 +90,7 @@
 - **Hand-rolled Whip Pan Transitions Between Scenes** — reel_renardlab_compositions_s1_hook_whipout, reel_renardlab_compositions_s2_reste_whipin, reel_renardlab_compositions_s1_hook_hookscene, reel_renardlab_compositions_s2_reste_restescene, reel_renardlab_compositions_s4_produits_produitsscene, reel_renardlab_compositions_s5_ensemble_ensemblescene, reel_renardlab_compositions_s8_noel_noelscene, reel_renardlab_compositions_s9_france_francescene [INFERRED 0.85]
 - **RenardLab reel sound pipeline: real-sfx placement, earshot verification, credited libraries** — reel_renardlab_credits_real_sfx_skill, reel_renardlab_credits_earshot, reel_renardlab_docs_real_sfx_critique_critique_round_1, reel_renardlab_docs_earshot_critique_earshot_critique, reel_renardlab_sfx_library_credits_credits, reel_renardlab_sfx_library_earshot_credits_credits [INFERRED 0.85]
 
-## Communities (39 total, 5 thin omitted)
+## Communities (40 total, 5 thin omitted)
 
 ### Community 0 - "Reel Generators (Python)"
 Cohesion: 0.14
@@ -121,7 +122,7 @@ Nodes (9): authoringSkill, media, autoProxy, paths, assets, blocks, components, 
 
 ### Community 7 - "sys"
 Cohesion: 0.06
-Nodes (14): apply(), back_out(), clamp01(), elastic_out(), inout(), pose(), scene_mode(), set_cam() (+6 more)
+Nodes (12): apply(), back_out(), clamp01(), elastic_out(), set_pan(), state(), apply(), clamp01() (+4 more)
 
 ### Community 8 - "Short Reel npm Scripts"
 Cohesion: 0.22
@@ -143,7 +144,7 @@ Nodes (8): name, private, scripts, check, dev, publish, render, type
 Cohesion: 0.19
 Nodes (7): compare(), flat(), front(), grad(), octo(), pulpo(), title()
 
-### Community 13 - "generar_burbujas.py"
+### Community 13 - "generar_burbujas_v2.py"
 Cohesion: 0.25
 Nodes (11): bass(), blop(), bubble_pop(), build(), celesta(), marimba(), pad(), pluck() (+3 more)
 
@@ -163,9 +164,9 @@ Nodes (9): Dom 29 · Précommande (8 s), Guiones de la semana 1 (23–29 nov 202
 Cohesion: 0.20
 Nodes (9): authoringSkill, media, autoProxy, paths, assets, blocks, components, registry (+1 more)
 
-### Community 19 - "anim_pulpo.py"
-Cohesion: 0.31
-Nodes (6): apply(), back_out(), clamp01(), elastic_out(), set_pan(), state()
+### Community 19 - "anim_camara.py"
+Cohesion: 0.24
+Nodes (8): apply(), back_out(), clamp01(), elastic_out(), inout(), pose(), scene_mode(), set_cam()
 
 ### Community 20 - "reel-impresion/hyperframes.json"
 Cohesion: 0.20
@@ -227,13 +228,17 @@ Nodes (7): Commands, Documentation, HyperFrames Composition Project, Key Rules, 
 Cohesion: 0.50
 Nodes (3): Estado actual, Registro de vídeos · OctoMood / RenardLab3D, Vídeos
 
+### Community 39 - "Guía: conectar Instagram a la skill (API oficial, gratis)"
+Cohesion: 0.20
+Nodes (9): Guía: conectar Instagram a la skill (API oficial, gratis), Paso A · Cuenta profesional, Paso B · Cuenta de desarrolladora en Meta, Paso C · Crear la app, Paso D · Hacerte «testeuse» de tu propia app, Paso E · Permisos y token, Paso F · Dármelo de forma segura, Qué puede hacer la app y qué no (+1 more)
+
 ## Ambiguous Edges - Review These
 - `Music track music.mp3 (volume 0.18)` → `"Hip-Hop Jazz" by Prospect Of Idiots (CC BY 3.0, Jamendo)`  [AMBIGUOUS]
   reel-court/index.html · relation: references
 
 ## Knowledge Gaps
-- **26 isolated node(s):** `window.__hyperframes.fitTextFontSize`, `seekTo(t)`, `Emphasised caption words (COPIE, RENARDLAB3D, PERSONNALISÉS, MASCOTTE, CONCURRENT, DM)`, `pop() Scale-In Helper`, `HyperFrames skills (/hyperframes, /media-use, /hyperframes-registry)` (+21 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 294 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **26 isolated node(s):** `window.__hyperframes.fitTextFontSize`, `seekTo(t)`, `HyperFrames skills (/hyperframes, /media-use, /hyperframes-registry)`, `npm run check (lint after changes)`, `Emphasised caption words (COPIE, RENARDLAB3D, PERSONNALISÉS, MASCOTTE, CONCURRENT, DM)` (+21 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 303 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -241,7 +246,7 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **Are the 2 inferred relationships involving `window.__timelines registry` (e.g. with `Caption Highlight Component` and `Whip Pan Cut Transition Component`) actually correct?**
   _`window.__timelines registry` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `window.__hyperframes.fitTextFontSize`, `seekTo(t)`, `Emphasised caption words (COPIE, RENARDLAB3D, PERSONNALISÉS, MASCOTTE, CONCURRENT, DM)` to the rest of the system?**
+- **What connects `window.__hyperframes.fitTextFontSize`, `seekTo(t)`, `HyperFrames skills (/hyperframes, /media-use, /hyperframes-registry)` to the rest of the system?**
   _26 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Reel Generators (Python)` be split into smaller, more focused modules?**
   _Cohesion score 0.13675213675213677 - nodes in this community are weakly interconnected._

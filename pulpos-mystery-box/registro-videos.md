@@ -3,6 +3,8 @@
 Lo rellena la skill `octomood-reel` (paso 3 con resultados, paso 9 con el vídeo nuevo).
 
 ## Estado actual
+- Cuenta confirmada: (pendiente; la apunta la skill la primera vez que Avril dice que sí)
+- Token de la API de Instagram: pendiente (guía en `guia-api-instagram.md`)
 - Revelación actual: **1/6 · Violette**. El rojo (2/6) aún no se muestra.
 - Preventa: **cerrada** (faltan SIRET, cuenta de negocio y acuerdo escrito con Enzo).
 - Test en marcha: 1/6 v2 con «Porte-clés imprimé en 3D, à Metz», ubicación Metz y 5 hashtags. Si Francia > 50 %, el problema era el texto.
