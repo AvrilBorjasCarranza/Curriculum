@@ -236,17 +236,20 @@ def tentaculos_reset(octo_name):
 
 def boca(octo_name, forma='abierta'):
     """Cambia la forma de la boca moviendo los 4 puntos del círculo de curva (nunca deformando malla).
-    abierta = círculo/óvalo original; sonrisa = cerrada curvada hacia arriba; seria = cerrada recta;
-    triste = cerrada curvada hacia abajo; o = abierta pequeña (sorpresa)."""
-    cu = bpy.data.objects[octo_name + '_boca']; rx, rz = cu['rx'], cu['rz']
+    REGLA: como en los modelos de Avril, siempre dos labios con una pequeña abertura en medio (nunca una sola línea).
+    abierta = forma original del modelo; o = sorpresa; sonrisa / seria / triste = labios que se tocan en las esquinas
+    y dejan una rendija en el centro, curvados hacia arriba, rectos o hacia abajo. Grosor del labio siempre igual."""
+    cu = bpy.data.objects[octo_name + '_boca']; rx, rz, th = cu['rx'], cu['rz'], cu['th']
+    t = th * 0.7; rendija = 0.016; sep = 2 * t + rendija   # distancia entre el labio de arriba y el de abajo
+    w = rx * 0.95; c = 0.04                                 # ancho y curvatura
     P = {'abierta': [(-rx, 0), (0, rz), (rx, 0), (0, -rz)],
          'o': [(-rx * 0.7, 0), (0, rz * 0.8), (rx * 0.7, 0), (0, -rz * 0.8)],
-         'sonrisa': [(-rx * 1.05, 0.045), (0, -0.028), (rx * 1.05, 0.045), (0, -0.034)],
-         'seria': [(-rx * 0.95, 0), (0, 0.004), (rx * 0.95, 0), (0, -0.004)],
-         'triste': [(-rx * 1.05, -0.045), (0, 0.034), (rx * 1.05, -0.045), (0, 0.028)]}[forma]
-    cu.data.bevel_depth = cu['th'] * (1.0 if forma in ('abierta', 'o') else 0.5)  # boca cerrada = línea fina
-    # orden de los puntos del círculo Bezier de Blender: izquierda, arriba, derecha, abajo
-    for bp, (x, y) in zip(cu.data.splines[0].bezier_points, P): bp.co = Vector((x, y, 0))
+         'sonrisa': [(-w, c), (0, -c + sep / 2), (w, c), (0, -c - sep / 2)],
+         'seria': [(-w, 0), (0, sep / 2), (w, 0), (0, -sep / 2)],
+         'triste': [(-w, -c), (0, c + sep / 2), (w, -c), (0, c - sep / 2)]}[forma]
+    for bp, (x, y) in zip(cu.data.splines[0].bezier_points, P):
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'; bp.co = Vector((x, y, 0))
+    cu.data.bevel_depth = th if forma in ('abierta', 'o') else t
 
 
 def ojos(octo_name, abierto=1.0):
