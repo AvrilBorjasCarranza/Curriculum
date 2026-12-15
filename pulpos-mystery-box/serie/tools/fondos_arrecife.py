@@ -184,16 +184,16 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
     root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09); root.rotation_euler = (0, 0, math.pi + rot)
     for o in list(bpy.context.selected_objects):
         n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
-        if n > 5000: m = mat(name + 'cuerpo', body, 0.35, coat=0.35)
+        if n > 5000: m = mat(name + 'cuerpo', body, 0.75)  # acabado mate
         elif c.z > 2.2:  # la anilla del llavero NO sale en la serie
             bpy.data.objects.remove(o, do_unlink=True); continue
-        elif n == 104 and angry: m = mat(name + 'simbolo', body, 0.5)  # 💢 grabado en la frente, del color del cuerpo
-        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500 and c.z < 1.6: m = mat('ojo', '#101010', 0.15, coat=1.0)
+        elif n == 104 and angry: m = mat(name + 'simbolo', body, 0.8)  # 💢 grabado en la frente, del color del cuerpo
+        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500 and c.z < 1.6: m = mat('ojo', '#101010', 0.3)
         else:  # la boca del STL se sustituye por una boca de curva (ver mouth())
             bpy.data.objects.remove(o, do_unlink=True); continue
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
-    if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.35, coat=0.4))
-    else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.35, coat=0.4))
+    if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.7))
+    else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.7))
     return root
 
 
