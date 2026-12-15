@@ -9,7 +9,7 @@
 - **Nunca llevan cejas.** La emoción se expresa con la forma de los ojos (el rojo: ojos rasgados en diagonal, símbolo 💢 en la frente y boca ovalada aplastada, como su modelo original).
 - Colores de los renders reales: morado cuerpo ≈ #9875E8, labios ≈ #C34864; rojo cuerpo ≈ #E96459, labios ≈ #DE779E. Ojos negros brillantes.
 - **Los tentáculos siempre mantienen su base redonda: no se estiran ni se deforman.**
-- **Boca: siempre dos labios con una pequeña abertura en medio** (como los modelos originales), mismo grosor en todo el contorno; formas: abierta, o, sonrisa, seria, triste (`boca()` en `fondos_arrecife.py`). Muestra: `serie/practicas/bocas_formas.png`.
+- **Boca: siempre dos labios con una pequeña abertura en medio** (como los modelos originales), mismo grosor en todo el contorno (labios carnosos: 1,25 × el grosor del anillo del modelo); formas: abierta, o, sonrisa, seria, triste (`boca()` en `fondos_arrecife.py`). Muestra: `serie/practicas/bocas_formas.png`.
 - **Parpadean** (cierre rápido de 3 fotogramas, 2 cerrado, apertura de 4; el párpado baja desde arriba) y **el morado casi siempre lleva la boca cerrada** (sonrisa de curva); la abre solo en momentos concretos (reír, sorpresa).
 - La piedrecita del guion 3 es **gris**.
 - Antes de hacer un vídeo completo se practican animaciones sueltas (`serie/tools/practica_*.py`).
