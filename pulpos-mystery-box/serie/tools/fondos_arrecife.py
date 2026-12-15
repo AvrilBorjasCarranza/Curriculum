@@ -181,10 +181,17 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
     bpy.ops.wm.stl_import(filepath=STL_ENOJADO if angry else STL)
     raw = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = raw
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
-    root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09); root.rotation_euler = (0, 0, math.pi + rot)
+    root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09 - 0.93 * (1 - 0.88) + 0.0); root.rotation_euler = (0, 0, math.pi + rot)
     for o in list(bpy.context.selected_objects):
         n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
-        if n > 5000: m = mat(name + 'cuerpo', body, 0.75)  # acabado mate
+        if n > 5000:
+            m = mat(name + 'cuerpo', body, 0.75)  # acabado mate
+            ZT, KR, KZ = 0.85, 0.86, 0.88   # por debajo de ZT: tentáculos más cortos y un poco más estrechos
+            for v in o.data.vertices:
+                if v.co.z < ZT:
+                    t = (ZT - v.co.z) / (ZT + 0.08); t = t * t * (3 - 2 * t)  # transición suave
+                    k = 1 - (1 - KR) * t
+                    v.co.x *= k; v.co.y *= k; v.co.z = ZT - (ZT - v.co.z) * KZ
         elif c.z > 2.2:  # la anilla del llavero NO sale en la serie
             bpy.data.objects.remove(o, do_unlink=True); continue
         elif n == 104 and angry: m = mat(name + 'simbolo', body, 0.8)  # 💢 grabado en la frente, del color del cuerpo
@@ -216,7 +223,7 @@ PAL = {
     1: dict(water='#7FDDEB', deep='#3AA6CF', sand='#EBD3A0', c=['#8DD0F7', '#FFE07A', '#7FD8BE', '#B9EBDF', '#F7F0C8'], rock='#B5D3DC'),
     2: dict(water='#8FE6F0', deep='#3FB0D4', sand='#EFD8A6', c=['#8DD0F7', '#FFD95C', '#6CCFB0', '#C6F0E4', '#FFF2B0'], rock='#BCD8E0'),
     3: dict(water='#74D4E2', deep='#3398BD', sand='#E2CC98', c=['#6CC9A0', '#A7E07C', '#FFE07A', '#4FA88A', '#CDEFB0'], rock='#A9C8D1'),
-    5: dict(water='#9ED8E2', deep='#5FA9C4', sand='#E3D3AE', c=['#7DBFA8', '#EAD27E', '#8EC3E0', '#A6CC8C', '#F0E3B4'], rock='#9CC0CA'),
+    5: dict(water='#8DD9EA', deep='#45A4CA', sand='#EBD6A2', c=['#5EC7A0', '#F4D35A', '#76C3EC', '#94D273', '#F7E6A2'], rock='#8CC2D2'),
     4: dict(water='#A8E6F6', deep='#5EBCE6', sand='#F2DDA2', c=['#8DD0F7', '#FFE7A0', '#A8E6CF', '#CFF3FF', '#FFF7D6'], rock='#A9DDF5'),
 }[VAR]
 TOY = VAR == 4
@@ -316,10 +323,28 @@ fo = link(bpy.data.objects.new('relleno', fill)); fo.location = (0, -10, 6); fo.
 rim = bpy.data.lights.new('contraluz', 'AREA'); rim.energy = 1500; rim.size = 8; rim.color = hexrgb('#E6FBFF')[:3]
 ro = link(bpy.data.objects.new('contraluz', rim)); ro.location = (0, 6, 7); ro.rotation_euler = (math.radians(-50), 0, 0)
 
-cam_d = bpy.data.cameras.new('cam'); cam_d.lens = 32; cam_d.sensor_fit = 'VERTICAL'; cam_d.sensor_height = 36
-cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 5.6; cam_d.dof.focus_distance = 10.2
-cam = link(bpy.data.objects.new('cam', cam_d)); sc.camera = cam
-cam.location = (0, -9.5, 5.2); cam.rotation_euler = (math.radians(74), 0, 0)
+# piedrecita del guion 3 (junto a un tentáculo del rojo), objetivo de la cámara de detalle
+piedra = blob('piedrecita', (1.0, -1.25, 0.07), (0.11, 0.1, 0.08), None, amp=0.15, m=mat('piedrecita', '#C9B79A', 0.9), seed=3)
+
+def camera(name, loc, target, lens, fstop, focus_obj=None, rot=None):
+    d = bpy.data.cameras.new(name); d.lens = lens; d.sensor_fit = 'VERTICAL'; d.sensor_height = 36
+    d.dof.use_dof = True; d.dof.aperture_fstop = fstop
+    c = link(bpy.data.objects.new(name, d)); c.location = loc
+    c.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    if rot: c.rotation_euler = rot
+    if focus_obj is not None: d.dof.focus_object = focus_obj
+    else: d.dof.focus_distance = (Vector(target) - Vector(loc)).length
+    return c
+
+# 4 cámaras clave de la serie: un personaje cada una, los dos juntos y los detalles
+CAMS = {
+    'dos':     camera('cam_dos', (0, -9.5, 5.2), (0, 0, 1.2), 32, 5.6, rot=(math.radians(74), 0, 0)),
+    'morado':  camera('cam_morado', (-0.9, -7.4, 2.6), (-1.5, 0, 1.45), 40, 3.5),
+    'rojo':    camera('cam_rojo', (1.0, -7.4, 2.6), (1.6, 0, 1.45), 40, 3.5),
+    'detalle': camera('cam_detalle', (0.55, -2.9, 0.55), (1.0, -1.25, 0.08), 85, 2.0, focus_obj=piedra),
+}
+CAM = next((a.split('=')[1] for a in argv if a.startswith('--cam=')), 'dos')
+sc.camera = CAMS[CAM]
 
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 sc.cycles.samples = 24 if PREV else 96; sc.cycles.use_denoising = True
@@ -339,5 +364,5 @@ ct.links.new(rl.outputs['Mist'], mm.inputs[0]); ct.links.new(mm.outputs[0], mix.
 ct.links.new(rl.outputs['Image'], mix.inputs[1]); ct.links.new(mix.outputs[0], comp.inputs['Image'])
 
 os.makedirs(OUT, exist_ok=True)
-sc.render.filepath = os.path.join(OUT, f'fondo{VAR}{"_prev" if PREV else ""}.png')
+sc.render.filepath = os.path.join(OUT, f'fondo{VAR}{"" if CAM == "dos" else "_" + CAM}{"_prev" if PREV else ""}.png')
 bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)

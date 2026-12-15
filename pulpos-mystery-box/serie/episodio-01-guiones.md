@@ -8,6 +8,12 @@
 - **Los pulpos de la serie no llevan la anilla del llavero.**
 - **Nunca llevan cejas.** La emoción se expresa con la forma de los ojos (el rojo: ojos rasgados en diagonal, símbolo 💢 en la frente y boca ovalada aplastada, como su modelo original).
 - Colores de los renders reales: morado cuerpo ≈ #9875E8, labios ≈ #C34864; rojo cuerpo ≈ #E96459, labios ≈ #DE779E. Ojos negros brillantes.
+- **Tentáculos un poco más pequeños** que en el llavero (estilo más tierno; se hace en el script, el modelo no se toca).
+- **4 cámaras clave** (`--cam=` en `fondos_arrecife.py`):
+  - `morado`: plano del pulpo morado (50 % del cuadro, 40 mm).
+  - `rojo`: plano del pulpo rojo (40 mm).
+  - `dos`: los dos juntos (32 mm).
+  - `detalle`: pequeños detalles importantes, a ras de arena (85 mm, f/2, enfoque en el objeto; en el guion 3, la piedrecita).
 - **Acabado mate** en cuerpo, boca y símbolo (ojos con un brillo pequeño).
 - **Bocas: siempre un círculo de curva (Bezier circle) con grosor (bevel) y densidad**; la forma (redonda en el morado, ovalada en el rojo) y la animación se hacen moviendo sus puntos de control, nunca deformando la malla.
 - **Los pulpos conservan el color de sus renders originales con cualquier luz.** Se calibra con `serie/tools/calibrar_color.py <fondo>` (guarda `colores_calibrados.json`). Gestión de color «Standard»; lo que se suaviza es el fondo, no los pulpos.
