@@ -16,7 +16,13 @@ timeline = [1.0] * DUR
 for start in (30, 84, 94):
     for i, a in enumerate(BLINK): timeline[start + i] = a
 os.makedirs(OUTD, exist_ok=True)
-for a in sorted(set(timeline)):
-    ojos('morado', a); sc.render.filepath = os.path.join(OUTD, f'ojos_{a:.2f}.png')
-    bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)
+sc.render.image_settings.color_mode = 'RGBA'
+for a in sorted(set(timeline), reverse=True):
+    f = os.path.join(OUTD, f'ojos_{a:.2f}.png')
+    if os.path.exists(f): continue
+    ojos('morado', a); sc.render.filepath = f
+    # fotograma completo solo con los ojos abiertos; el resto, solo la zona de los ojos (se pega encima)
+    sc.render.use_border = a < 1.0; sc.render.use_crop_to_border = False
+    sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = 0.12, 0.75, 0.38, 0.58
+    bpy.ops.render.render(write_still=True); print('LISTO', f)
 json.dump(timeline, open(os.path.join(OUTD, 'timeline.json'), 'w'))
