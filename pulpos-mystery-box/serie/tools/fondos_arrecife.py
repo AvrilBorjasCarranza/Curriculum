@@ -185,6 +185,79 @@ def vivo(h, k=BODY_SAT):
     return '#%02X%02X%02X' % (round(r * 255), round(g * 255), round(b * 255))
 
 
+TENT_ANG = [20.5 + 45 * k for k in range(8)]  # ángulo (grados, coordenadas del modelo) de cada tentáculo; +Y = cara
+
+
+def add_rig(name, body, root):
+    """Rig de tentáculos: 'cuerpo' fijo + por tentáculo Tk_a (base) y Tk_b (punta). Así las «manos» se mueven
+    solas sin mover el cuerpo. Pesos suaves calculados por ángulo, altura y distancia al centro."""
+    arm = bpy.data.armatures.new(name + '_rig'); ao = link(bpy.data.objects.new(name + '_rig', arm)); ao.parent = root
+    bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
+    cb = arm.edit_bones.new('cuerpo'); cb.head = (0, 0, 0.3); cb.tail = (0, 0, 2.0)
+    for k, ang in enumerate(TENT_ANG):
+        c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        a = arm.edit_bones.new(f'T{k}a'); a.head = (0.3 * c, 0.3 * s_, 0.6); a.tail = (0.78 * c, 0.78 * s_, 0.4)
+        b = arm.edit_bones.new(f'T{k}b'); b.head = a.tail; b.tail = (1.32 * c, 1.32 * s_, 0.28)
+        b.parent = a; b.use_connect = True; a.parent = cb
+        for e in (a, b): e.align_roll(Vector((0, 0, 1)))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    G = {n: body.vertex_groups.new(name=n) for n in ['cuerpo'] + [f'T{k}{p}' for k in range(8) for p in 'ab']}
+    def ss(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+    for v in body.data.vertices:
+        x, y, z = v.co; r = math.hypot(x, y); va = math.degrees(math.atan2(y, x)) % 360
+        fz = ss((0.95 - z) / 0.4); fr = ss((r - 0.35) / 0.35); t = ss((r - 0.72) / 0.45); tot = 0.0
+        for k, ang in enumerate(TENT_ANG):
+            d = abs((va - ang + 180) % 360 - 180); w = math.exp(-(d / 17.0) ** 2) * fz * fr
+            if w > 0.002:
+                G[f'T{k}a'].add([v.index], w * (1 - t), 'REPLACE'); G[f'T{k}b'].add([v.index], w * t, 'REPLACE'); tot += w
+        G['cuerpo'].add([v.index], max(0.0, 1.0 - tot), 'REPLACE')
+    md = body.modifiers.new('rig', 'ARMATURE'); md.object = ao
+    return ao
+
+
+def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
+    """Mueve un tentáculo sin mover el cuerpo. lift = subir (grados, + arriba), side = girar en horizontal
+    (+ antihorario visto desde arriba), curl = doblar la punta (+ hacia arriba), stretch = alargar."""
+    from mathutils import Quaternion
+    ao = bpy.data.objects[octo_name + '_rig']; Z = Vector((0, 0, 1))
+    def rot(bn, ang_lift, ang_side):
+        bone = ao.data.bones[bn]; M = bone.matrix_local.to_3x3(); Mi = M.inverted()
+        d = (bone.tail_local - bone.head_local).normalized()
+        q = Quaternion(Mi @ Z, math.radians(ang_side)) @ Quaternion(Mi @ d.cross(Z).normalized(), math.radians(ang_lift))
+        pb = ao.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q
+    rot(f'T{k}a', lift, side); rot(f'T{k}b', curl, 0)
+    # REGLA: los tentáculos mantienen su base redonda; nunca se estiran (stretch se ignora)
+
+
+def tentaculos_reset(octo_name):
+    for pb in bpy.data.objects[octo_name + '_rig'].pose.bones:
+        pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+
+
+def boca(octo_name, forma='abierta'):
+    """Cambia la forma de la boca moviendo los 4 puntos del círculo de curva (nunca deformando malla).
+    abierta = círculo/óvalo original; sonrisa = cerrada curvada hacia arriba; seria = cerrada recta;
+    triste = cerrada curvada hacia abajo; o = abierta pequeña (sorpresa)."""
+    cu = bpy.data.objects[octo_name + '_boca']; rx, rz = cu['rx'], cu['rz']
+    P = {'abierta': [(-rx, 0), (0, rz), (rx, 0), (0, -rz)],
+         'o': [(-rx * 0.7, 0), (0, rz * 0.8), (rx * 0.7, 0), (0, -rz * 0.8)],
+         'sonrisa': [(-rx * 1.05, 0.045), (0, -0.028), (rx * 1.05, 0.045), (0, -0.034)],
+         'seria': [(-rx * 0.95, 0), (0, 0.004), (rx * 0.95, 0), (0, -0.004)],
+         'triste': [(-rx * 1.05, -0.045), (0, 0.034), (rx * 1.05, -0.045), (0, 0.028)]}[forma]
+    cu.data.bevel_depth = cu['th'] * (1.0 if forma in ('abierta', 'o') else 0.5)  # boca cerrada = línea fina
+    # orden de los puntos del círculo Bezier de Blender: izquierda, arriba, derecha, abajo
+    for bp, (x, y) in zip(cu.data.splines[0].bezier_points, P): bp.co = Vector((x, y, 0))
+
+
+def ojos(octo_name, abierto=1.0):
+    """Parpadeo: abierto=1 normal, 0.08 cerrado. Escala los ojos en vertical desde su centro."""
+    for o in bpy.data.objects[octo_name].children:
+        if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'ojo':
+            if 'z0' not in o: o['z0'] = o.location.z; o['h'] = max(v.co.z for v in o.data.vertices) - min(v.co.z for v in o.data.vertices)
+            a = max(0.08, abierto); o.scale = (1, 1, a); o.location.z = o['z0'] - o['h'] * 0.5 * (1 - a) * 0.55
+
+
+
 def octopus(name, x, body, lip, angry=False, rot=0.0):
     body = vivo(body)
     """Pulpo de la serie: SIN anilla y SIN cejas (la emoción va en la forma de los ojos).
@@ -206,10 +279,15 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
         elif c.z > 2.2:  # la anilla del llavero NO sale en la serie
             bpy.data.objects.remove(o, do_unlink=True); continue
         elif n == 104 and angry: m = mat(name + 'simbolo', body, 0.8)  # 💢 grabado en la frente, del color del cuerpo
-        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500 and c.z < 1.6: m = mat('ojo', '#101010', 0.3)
+        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500 and c.z < 1.6:
+            m = mat('ojo', '#101010', 0.3)
+            for v in o.data.vertices: v.co -= c   # origen en el centro del ojo (para parpadear)
+            o.location = c
         else:  # la boca del STL se sustituye por una boca de curva (ver mouth())
             bpy.data.objects.remove(o, do_unlink=True); continue
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
+        if n > 5000: BODY_OBJ = o
+    add_rig(name, BODY_OBJ, root)
     if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.7))
     else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.7))
     return root
@@ -225,7 +303,7 @@ def mouth(name, root, center, rx, rz, thick, m):
         p.handle_left_type = p.handle_right_type = 'AUTO'
         p.co = Vector((p.co.x * rx, p.co.y * rz, 0))
     cu.location = center; cu.rotation_euler = (math.radians(90), 0, 0)
-    d.materials.append(m); cu.parent = root
+    d.materials.append(m); cu.parent = root; cu['rx'] = rx; cu['rz'] = rz; cu['th'] = thick
     return cu
 
 
@@ -335,7 +413,7 @@ rim = bpy.data.lights.new('contraluz', 'AREA'); rim.energy = 1500; rim.size = 8;
 ro = link(bpy.data.objects.new('contraluz', rim)); ro.location = (0, 6, 7); ro.rotation_euler = (math.radians(-50), 0, 0)
 
 # piedrecita del guion 3 (junto a un tentáculo del rojo), objetivo de la cámara de detalle
-piedra = blob('piedrecita', (1.0, -1.25, 0.07), (0.11, 0.1, 0.08), None, amp=0.15, m=mat('piedrecita', '#C9B79A', 0.9), seed=3)
+piedra = blob('piedrecita', (1.0, -1.25, 0.07), (0.11, 0.1, 0.08), None, amp=0.15, m=mat('piedrecita', '#9C9C9C', 0.9), seed=3)
 
 def camera(name, loc, target, lens, fstop, focus_obj=None, rot=None):
     d = bpy.data.cameras.new(name); d.lens = lens; d.sensor_fit = 'VERTICAL'; d.sensor_height = 36
