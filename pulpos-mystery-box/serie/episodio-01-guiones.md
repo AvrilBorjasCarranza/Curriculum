@@ -16,7 +16,7 @@
   - `detalle`: pequeños detalles importantes, a ras de arena (85 mm, f/2, enfoque en el objeto; en el guion 3, la piedrecita).
 - **Acabado mate** en cuerpo, boca y símbolo (ojos con un brillo pequeño).
 - **Bocas: siempre un círculo de curva (Bezier circle) con grosor (bevel) y densidad**; la forma (redonda en el morado, ovalada en el rojo) y la animación se hacen moviendo sus puntos de control, nunca deformando la malla.
-- **Los pulpos conservan el color de sus renders originales con cualquier luz.** Se calibra con `serie/tools/calibrar_color.py <fondo>` (guarda `colores_calibrados.json`). Gestión de color «Standard»; lo que se suaviza es el fondo, no los pulpos.
+- **Los pulpos conservan el color de sus renders originales con cualquier luz**, con el **cuerpo un poco más vivo (+18 % de saturación, `BODY_SAT`)**; labios y ojos exactos al original. Se calibra con `serie/tools/calibrar_color.py <fondo>` (guarda `colores_calibrados.json`). Gestión de color «Standard»; lo que se suaviza es el fondo, no los pulpos.
 - Colores suaves para Instagram/TikTok: el fondo con tonos apagados, sin saturar.
 - Fondo elegido: **5 = combinación del 2 y el 3** (rocas y corales con rayos de luz + algas y anémonas). Foto: `serie/fondos/fondo5.png`.
 - El rojo **no** infla las mejillas (no es su diseño original). Excepción: el «intento 2» del guion 2.

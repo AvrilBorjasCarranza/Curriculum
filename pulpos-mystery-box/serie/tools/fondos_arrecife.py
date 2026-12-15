@@ -175,7 +175,18 @@ def sand(col, ripples=True, caustics=False):
 STL_ENOJADO = os.path.join(HERE, '..', 'modelos', 'Pulpo_Enojado.stl')
 
 
+BODY_SAT = 1.18  # cuerpo un poco más vivo que el render original (pedido de Avril); labios, ojos y boca sin cambios
+
+
+def vivo(h, k=BODY_SAT):
+    import colorsys
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hh, ss, vv = colorsys.rgb_to_hsv(r, g, b); r, g, b = colorsys.hsv_to_rgb(hh, min(1, ss * k), min(1, vv * 1.03))
+    return '#%02X%02X%02X' % (round(r * 255), round(g * 255), round(b * 255))
+
+
 def octopus(name, x, body, lip, angry=False, rot=0.0):
+    body = vivo(body)
     """Pulpo de la serie: SIN anilla y SIN cejas (la emoción va en la forma de los ojos).
     angry=True usa el modelo original de Avril (ojos rasgados, boca ovalada, símbolo de enojo en la frente)."""
     bpy.ops.wm.stl_import(filepath=STL_ENOJADO if angry else STL)
