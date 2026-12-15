@@ -7,7 +7,7 @@
   "10": "Proyecto: mystery box de llaveros-pulpo (RenardLab3D)",
   "12": "gen_envoltorio.py",
   "13": "generar_burbujas_v2.py",
-  "14": "generar_burbujas_v3.py",
+  "14": "fondos_arrecife.py",
   "15": "Resumen para continuar en otro chat (14 dic 2026)",
   "17": "Guiones de la semana 1 (23–29 nov 2026): solo el violeta está revelado",
   "18": "reel-3d/hyperframes.json",
@@ -32,5 +32,11 @@
   "37": "reel-impresion/LEEME.md",
   "38": "pulpos/LEEME.md",
   "39": "Guía: conectar Instagram a la skill (API oficial, gratis)",
-  "40": "OctoMood · Serie · Episodio 1: el pulpo morado conoce el enojo"
+  "40": "OctoMood · Serie · Episodio 1: el pulpo morado conoce el enojo",
+  "41": "calibrar_color.py",
+  "42": "anim_pulpo.py",
+  "43": "serie_pulpo.py",
+  "44": "json",
+  "45": "gen_short.py",
+  "46": "pulir_capas.py"
 }

@@ -5,6 +5,7 @@ Uso: blender -b -P fondos_arrecife.py -- <salida_dir> <variante 1..4> [--preview
   2 arrecife poco profundo con rayos de luz y reflejos en la arena
   3 jardín de algas y anémonas
   4 arrecife estilizado tipo juguete (pastel, mate)
+  5 combinación 2 + 3: rocas y corales con rayos de luz + jardín de algas y anémonas
 Reglas de color: sin corales rojos ni morados (son colores-emoción de los personajes), sin negro.
 El fondo es casi estático: todo lo que hay es decorado quieto; solo algas/burbujas se moverían en el vídeo.
 """
@@ -162,7 +163,7 @@ def sand(col, ripples=True, caustics=False):
         ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
         ramp.color_ramp.elements[1].position = 0.1; ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
         mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'ADD'
-        mix.inputs['Factor'].default_value = 0.6 if VAR == 2 else 0.35; mix.inputs[6].default_value = hexrgb(col); mix.inputs[7].default_value = hexrgb('#FFFBE0')
+        mix.inputs['Factor'].default_value = 0.6 if VAR in (2, 5) else 0.35; mix.inputs[6].default_value = hexrgb(col); mix.inputs[7].default_value = hexrgb('#FFFBE0')
         nt.links.new(vor.outputs['Distance'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs['Factor'])
         nt.links.new(mix.outputs[2], b.inputs['Base Color'])
     else:
@@ -171,35 +172,43 @@ def sand(col, ripples=True, caustics=False):
 
 
 # ---------------------------------------------------------------- pulpos
+STL_ENOJADO = os.path.join(HERE, '..', 'modelos', 'Pulpo_Enojado.stl')
+
+
 def octopus(name, x, body, lip, angry=False, rot=0.0):
-    """Pulpo de la serie: SIN anilla y SIN cejas (la emoción va en la forma de los ojos)."""
-    bpy.ops.wm.stl_import(filepath=STL)
+    """Pulpo de la serie: SIN anilla y SIN cejas (la emoción va en la forma de los ojos).
+    angry=True usa el modelo original de Avril (ojos rasgados, boca ovalada, símbolo de enojo en la frente)."""
+    bpy.ops.wm.stl_import(filepath=STL_ENOJADO if angry else STL)
     raw = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = raw
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
     root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09); root.rotation_euler = (0, 0, math.pi + rot)
-    parts = [o for o in bpy.context.selected_objects]
-    for o in parts:
+    for o in list(bpy.context.selected_objects):
         n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
         if n > 5000: m = mat(name + 'cuerpo', body, 0.35, coat=0.35)
-        elif c.z > 2.0:  # la anilla del llavero NO sale en la serie
+        elif c.z > 2.2:  # la anilla del llavero NO sale en la serie
             bpy.data.objects.remove(o, do_unlink=True); continue
-        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500:
-            m = mat('ojo', '#101010', 0.15, coat=1.0)
-            if angry:  # ojo rasgado: corte en diagonal, más bajo hacia el centro de la cara
-                th = math.radians(-28 if c.x > 0 else 28)
-                P = Vector((c.x, c.y, c.z + 0.03)); nrm = Vector((math.sin(th), 0, math.cos(th)))
-                bpy.ops.mesh.primitive_cube_add(size=1.0, location=P + nrm * 0.5)
-                cut = bpy.context.object; cut.rotation_euler = (0, th, 0); cut.hide_render = True; cut.hide_viewport = True
-                bo = o.modifiers.new('rasgado', 'BOOLEAN'); bo.object = cut; bo.operation = 'DIFFERENCE'
-                cut.parent = root
-        else:
-            if angry:  # boca ovalada y aplastada, como el modelo del rojo
-                cc = c.copy()
-                for v in o.data.vertices:
-                    d = v.co - cc; v.co = cc + Vector((d.x * 1.3, d.y, d.z * 0.55))
-            m = mat(name + 'labio', lip, 0.35, coat=0.4)
+        elif n == 104 and angry: m = mat(name + 'simbolo', body, 0.5)  # 💢 grabado en la frente, del color del cuerpo
+        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500 and c.z < 1.6: m = mat('ojo', '#101010', 0.15, coat=1.0)
+        else:  # la boca del STL se sustituye por una boca de curva (ver mouth())
+            bpy.data.objects.remove(o, do_unlink=True); continue
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
+    if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.35, coat=0.4))
+    else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.35, coat=0.4))
     return root
+
+
+def mouth(name, root, center, rx, rz, thick, m):
+    """Boca SIEMPRE como círculo de curva (Bezier) con grosor y densidad; la forma se cambia moviendo
+    los puntos de control, no escalando la malla, para que no se deforme. Animable moviendo los puntos."""
+    bpy.ops.curve.primitive_bezier_circle_add(radius=1.0, location=(0, 0, 0))
+    cu = bpy.context.object; cu.name = name + '_boca'
+    d = cu.data; d.resolution_u = 32; d.bevel_depth = thick; d.bevel_resolution = 10; d.use_fill_caps = True
+    for p in d.splines[0].bezier_points:
+        p.handle_left_type = p.handle_right_type = 'AUTO'
+        p.co = Vector((p.co.x * rx, p.co.y * rz, 0))
+    cu.location = center; cu.rotation_euler = (math.radians(90), 0, 0)
+    d.materials.append(m); cu.parent = root
+    return cu
 
 
 # ---------------------------------------------------------------- paletas (sin rojo/morado; los personajes son el color)
@@ -207,6 +216,7 @@ PAL = {
     1: dict(water='#7FDDEB', deep='#3AA6CF', sand='#EBD3A0', c=['#8DD0F7', '#FFE07A', '#7FD8BE', '#B9EBDF', '#F7F0C8'], rock='#B5D3DC'),
     2: dict(water='#8FE6F0', deep='#3FB0D4', sand='#EFD8A6', c=['#8DD0F7', '#FFD95C', '#6CCFB0', '#C6F0E4', '#FFF2B0'], rock='#BCD8E0'),
     3: dict(water='#74D4E2', deep='#3398BD', sand='#E2CC98', c=['#6CC9A0', '#A7E07C', '#FFE07A', '#4FA88A', '#CDEFB0'], rock='#A9C8D1'),
+    5: dict(water='#9ED8E2', deep='#5FA9C4', sand='#E3D3AE', c=['#7DBFA8', '#EAD27E', '#8EC3E0', '#A6CC8C', '#F0E3B4'], rock='#9CC0CA'),
     4: dict(water='#A8E6F6', deep='#5EBCE6', sand='#F2DDA2', c=['#8DD0F7', '#FFE7A0', '#A8E6CF', '#CFF3FF', '#FFF7D6'], rock='#A9DDF5'),
 }[VAR]
 TOY = VAR == 4
@@ -215,10 +225,15 @@ C = [mat(f'coral{i}', col, R) for i, col in enumerate(PAL['c'])]
 bub = mat('burbuja_m', '#E8FAFF', 0.05, alpha=0.35)
 
 sand(PAL['sand'], ripples=not TOY, caustics=not TOY)
-octopus('morado', -1.55, '#8A5CE0', '#C34864', rot=math.radians(-12))
-octopus('rojo', 1.65, '#E5443A', '#DE779E', angry=True, rot=math.radians(14))
+# colores de los pulpos calibrados para que el render coincida con sus renders originales (calibrar_color.py)
+import json
+CAL = os.path.join(HERE, 'colores_calibrados.json')
+COL = {'morado': ['#8A5CE0', '#C34864'], 'rojo': ['#E5443A', '#DE779E']}
+if os.path.exists(CAL): COL.update(json.load(open(CAL)).get(str(VAR), {}))
+octopus('morado', -1.55, COL['morado'][0], COL['morado'][1], rot=math.radians(-12))
+octopus('rojo', 1.65, COL['rojo'][0], COL['rojo'][1], angry=True, rot=math.radians(14))
 
-if VAR in (1, 2, 4):
+if VAR in (1, 2, 4, 5):
     # roca-casa con agujeros a la izquierda (escenario fijo de la serie)
     rk = blob('roca_casa', (-4.6, 6.5, 2.2), (2.6, 2.2, 3.0), PAL['rock'], amp=0.22 if not TOY else 0.06, freq=1.2, sub=5,
               m=mat('roca', PAL['rock'], 0.9 if not TOY else 0.8), seed=VAR)
@@ -251,24 +266,24 @@ if VAR in (1, 2, 4):
     if VAR == 1:  # detalle de la idea 3: unas algas al fondo
         for k in range(5): kelp('alga', (rnd.uniform(-1, 4), rnd.uniform(13, 16), 0), rnd.uniform(3, 5), mat('alga', '#4FA88A', 0.6))
 
-if VAR == 3:  # jardín de algas y anémonas
-    for k in range(26):
+if VAR in (3, 5):  # jardín de algas y anémonas
+    for k in range(26 if VAR == 3 else 16):
         x = rnd.uniform(-7, 7); y = rnd.uniform(4, 16)
         if abs(x) < 3 and y < 6: continue
         kelp('alga', (x, y, 0), rnd.uniform(2.5, 6.5), C[0] if k % 3 else C[3], sway=rnd.uniform(0, 3))
     for k, (x, y, r) in enumerate([(-3.6, 3.6, 0.9), (3.8, 4.2, 1.0), (-1.2, 8.5, 0.8), (5.2, 9.5, 1.1), (-5.5, 10, 1.0), (1.8, 6.5, 0.6)]):
         anemone('anemona', (x, y, 0), r, C[3 if k % 2 else 2], C[1 if k % 2 else 4], n=30)
-    blob('roca', (0.8, 14, 1.5), (3, 2.2, 2.4), None, amp=0.2, m=mat('roca', PAL['rock'], 0.9), seed=4)
+    if VAR == 3: blob('roca', (0.8, 14, 1.5), (3, 2.2, 2.4), None, amp=0.2, m=mat('roca', PAL['rock'], 0.9), seed=4)
     for i in range(10):
         x = rnd.uniform(-4.5, 4.5); y = rnd.uniform(-3, 3)
         if abs(x) < 2.6 and y < 1.5: continue
         blob('piedra', (x, y, 0.05), (rnd.uniform(.1, .25),) * 2 + (0.09,), None, amp=0.2, m=mat('roca', PAL['rock']), seed=i)
 
-if VAR == 2:  # rayos de luz: conos de luz suave muy transparentes (falsos «god rays», baratos de renderizar)
+if VAR in (2, 5):  # rayos de luz: conos de luz suave muy transparentes (falsos «god rays», baratos de renderizar)
     rm = bpy.data.materials.new('rayo'); rm.use_nodes = True; nt = rm.node_tree
     for n in list(nt.nodes):
         if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
-    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = hexrgb('#FFFBE6'); em.inputs['Strength'].default_value = 0.5
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = hexrgb('#FFFBE6'); em.inputs['Strength'].default_value = 0.5 if VAR == 2 else 0.9
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs['Fac'].default_value = 0.08
     lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.6
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 0.16
@@ -280,7 +295,7 @@ if VAR == 2:  # rayos de luz: conos de luz suave muy transparentes (falsos «god
         o = cyl('rayo', (x + 2.5, y + 1, 16), (x, y, -0.2), w * 0.5, w, rm, 32)
         o.visible_shadow = False
 
-bubbles(7 if VAR != 3 else 10, ((-4, 4), (1, 10), (2.5, 8.5)), bub)
+bubbles(7 if VAR not in (3, 5) else 10, ((-4, 4), (1, 10), (2.5, 8.5)), bub)
 
 # ---------------------------------------------------------------- agua, luz y cámara
 w = bpy.data.worlds.new('agua'); sc.world = w; w.use_nodes = True; nt = w.node_tree
@@ -309,7 +324,7 @@ cam.location = (0, -9.5, 5.2); cam.rotation_euler = (math.radians(74), 0, 0)
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 sc.cycles.samples = 24 if PREV else 96; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.resolution_percentage = 40 if PREV else 100
-sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'  # respeta el color real de los pulpos
 sc.view_settings.exposure = -1.0
 
 # niebla de agua barata: pase de niebla (mist) mezclado con el color del agua en el compositor
@@ -319,7 +334,7 @@ sc.use_nodes = True; ct = sc.node_tree
 for n in list(ct.nodes): ct.nodes.remove(n)
 rl = ct.nodes.new('CompositorNodeRLayers'); comp = ct.nodes.new('CompositorNodeComposite')
 mix = ct.nodes.new('CompositorNodeMixRGB'); mix.inputs[2].default_value = hexrgb(PAL['water'])
-mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 0.12 if TOY else 0.3
+mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 0.1 if TOY else 0.22
 ct.links.new(rl.outputs['Mist'], mm.inputs[0]); ct.links.new(mm.outputs[0], mix.inputs[0])
 ct.links.new(rl.outputs['Image'], mix.inputs[1]); ct.links.new(mix.outputs[0], comp.inputs['Image'])
 

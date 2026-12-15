@@ -816,9 +816,27 @@
     "semantic_hash": ""
   },
   "pulpos-mystery-box/serie/episodio-01-guiones.md": {
-    "mtime": 1797355433.823576,
-    "seen": 1797355449.8737657,
-    "ast_hash": "8b1a5e48a80683e0a2c622a358440598",
+    "mtime": 1797357495.9007368,
+    "seen": 1797357497.2626553,
+    "ast_hash": "35d031f9d490ad98468c4479ac465942",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/serie/tools/calibrar_color.py": {
+    "mtime": 1797356864.9594803,
+    "seen": 1797357497.2625353,
+    "ast_hash": "031c6321c6e1db98d4ef5b9288f062f7",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/serie/tools/colores_calibrados.json": {
+    "mtime": 1797357144.6964753,
+    "seen": 1797357497.262537,
+    "ast_hash": "7128089055e82c7fa5eaa2532bbfdd53",
+    "semantic_hash": ""
+  },
+  "pulpos-mystery-box/serie/tools/fondos_arrecife.py": {
+    "mtime": 1797357007.4849322,
+    "seen": 1797357497.2625387,
+    "ast_hash": "93571931e48e02bc5b6d6aa94c0d629a",
     "semantic_hash": ""
   }
 }

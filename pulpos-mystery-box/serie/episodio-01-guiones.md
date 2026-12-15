@@ -8,7 +8,10 @@
 - **Los pulpos de la serie no llevan la anilla del llavero.**
 - **Nunca llevan cejas.** La emoción se expresa con la forma de los ojos (el rojo: ojos rasgados en diagonal, símbolo 💢 en la frente y boca ovalada aplastada, como su modelo original).
 - Colores de los renders reales: morado cuerpo ≈ #9875E8, labios ≈ #C34864; rojo cuerpo ≈ #E96459, labios ≈ #DE779E. Ojos negros brillantes.
-- Fondos con mucha luz y colores vivos (gestión de color «Standard» en Blender; AgX lava los colores).
+- **Bocas: siempre un círculo de curva (Bezier circle) con grosor (bevel) y densidad**; la forma (redonda en el morado, ovalada en el rojo) y la animación se hacen moviendo sus puntos de control, nunca deformando la malla.
+- **Los pulpos conservan el color de sus renders originales con cualquier luz.** Se calibra con `serie/tools/calibrar_color.py <fondo>` (guarda `colores_calibrados.json`). Gestión de color «Standard»; lo que se suaviza es el fondo, no los pulpos.
+- Colores suaves para Instagram/TikTok: el fondo con tonos apagados, sin saturar.
+- Fondo elegido: **5 = combinación del 2 y el 3** (rocas y corales con rayos de luz + algas y anémonas). Foto: `serie/fondos/fondo5.png`.
 - El rojo **no** infla las mejillas (no es su diseño original). Excepción: el «intento 2» del guion 2.
 - Sonido: ukelele suave y pops. El enojo suena grave y suave (burbujeo grave, *plof* en la arena), nunca agudo.
 
