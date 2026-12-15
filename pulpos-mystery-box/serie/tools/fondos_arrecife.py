@@ -376,4 +376,5 @@ ct.links.new(rl.outputs['Image'], mix.inputs[1]); ct.links.new(mix.outputs[0], c
 
 os.makedirs(OUT, exist_ok=True)
 sc.render.filepath = os.path.join(OUT, f'fondo{VAR}{"" if CAM == "dos" else "_" + CAM}{"_prev" if PREV else ""}.png')
-bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)
+if '--no-render' not in argv:  # storyboard.py reutiliza la escena sin renderizar aquí
+    bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)
