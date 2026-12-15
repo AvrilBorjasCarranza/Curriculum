@@ -181,12 +181,12 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
     bpy.ops.wm.stl_import(filepath=STL_ENOJADO if angry else STL)
     raw = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = raw
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
-    root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09 - 0.93 * (1 - 0.88) + 0.0); root.rotation_euler = (0, 0, math.pi + rot)
+    root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09 - 0.93 * (1 - 0.95)); root.rotation_euler = (0, 0, math.pi + rot)
     for o in list(bpy.context.selected_objects):
         n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
         if n > 5000:
             m = mat(name + 'cuerpo', body, 0.75)  # acabado mate
-            ZT, KR, KZ = 0.85, 0.86, 0.88   # por debajo de ZT: tentáculos más cortos y un poco más estrechos
+            ZT, KR, KZ = 0.85, 0.97, 0.95   # por debajo de ZT: tentáculos más cortos y un poco más estrechos
             for v in o.data.vertices:
                 if v.co.z < ZT:
                     t = (ZT - v.co.z) / (ZT + 0.08); t = t * t * (3 - 2 * t)  # transición suave
