@@ -9,7 +9,7 @@ import bpy, json, math, os, sys
 from mathutils import Vector
 
 ARGV = sys.argv[sys.argv.index('--') + 1:]
-OUT = ARGV[0]; SOLO = int(ARGV[ARGV.index('--solo') + 1]) if '--solo' in ARGV else None
+OUT = ARGV[0]; SOLO = [int(x) for x in ARGV[ARGV.index('--solo') + 1].split(',')] if '--solo' in ARGV else None
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.argv = ['blender', '--', OUT, '5', '--preview', '--no-render']
 exec(compile(open(os.path.join(HERE, 'fondos_arrecife.py')).read(), 'fondos_arrecife', 'exec'))
@@ -73,7 +73,7 @@ def cam(loc, target, lens, fstop=4.0, focus=None):
 
 # Cámaras clave a la altura de los ojos (estilo Pocoyo): x del personaje, de frente, poco picado
 MX, RX = HOME['morado'][0].x, HOME['rojo'][0].x
-def cam_dos(push=0.0): cam((0, -10.5 + push, 2.0), (0, 0, 1.25), 34)
+def cam_dos(push=0.0): cam((0, -8.8 + push, 2.0), (0, 0, 1.15), 34)
 def cam_morado(push=0.0, lens=42): cam((MX + 0.35, -6.6 + push, 1.75), (MX, 0, 1.2), lens)
 def cam_rojo(push=0.0, lens=42): cam((RX - 0.35, -6.6 + push, 1.75), (RX, 0, 1.2), lens)
 def cam_detalle(target, frm, lens=85): cam(frm, target, lens, 2.0, PIEDRA)
@@ -85,7 +85,7 @@ def panel(t, camara, accion, texto_pantalla=''):
 
 @panel('0–3 s', 'ROJO · fija, ojos a cámara', 'El rojo salta a la pata coja, muy enojado. Un «!» aparece sobre su cabeza.', 'Pourquoi il est fâché ?')
 def _():
-    pose(RO, dz=0.55, tilt=(0, -14), squash=1.06); show(EXCL, RO.location + Vector((0.2, 0, 3.4)))
+    pose(RO, dz=0.55, tilt=(0, -14), squash=1.06); show(EXCL, RO.location + Vector((0.15, -0.3, 2.75)))
     pose(MO, dx=-4); cam_rojo()
 
 @panel('3–6 s', 'DOS · plano general fijo', 'Entra el morado por la izquierda y mira al rojo, curioso. El rojo sigue saltando.')
@@ -137,18 +137,18 @@ def _():
 @panel('33–40 s', 'ROJO · fija, luego mirada a cámara', 'El rojo sigue enojado, pero deja de saltar. Le da un toquecito al morado: su «gracias».')
 def _():
     PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.35, 0))
-    pose(MO, dx=1.2, face=40); pose(RO, dx=-0.15, face=-30, tilt=(0, -8)); cam_rojo(lens=38)
+    pose(MO, dx=0.5, face=40); pose(RO, dx=0.1, face=-30, tilt=(0, -8)); cam_rojo(lens=36)
 
 @panel('40–45 s', 'DOS · plano general fijo (cierre)', 'Se alejan juntos por la arena del arrecife.', 'Derrière la colère, il y a souvent une raison.')
 def _():
     PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.35, 0))
-    pose(MO, dx=1.3, dy=4.5, face=180, squash=0.98); pose(RO, dx=-1.2, dy=4.8, face=180, dz=0.0); cam_dos()
+    pose(MO, dx=0.55, dy=3.2, face=180, squash=0.98); pose(RO, dx=-0.6, dy=3.4, face=180); cam_dos(push=1.5)
 
 os.makedirs(OUT, exist_ok=True)
 meta = []
 for p in PANELES:
     meta.append({k: v for k, v in p.items() if k != 'fn'})
-    if SOLO and p['n'] != SOLO: continue
+    if SOLO and p['n'] not in SOLO: continue
     reset(); p['fn']()
     sc.render.filepath = os.path.join(OUT, f"panel_{p['n']:02d}.png")
     bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)

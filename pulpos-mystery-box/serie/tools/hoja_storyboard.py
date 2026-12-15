@@ -18,7 +18,7 @@ for i, p in enumerate(P):
     r, c = divmod(i, COLS); x = M + c * (PW + GAP); y = HEAD + r * (PH + CAP + GAP)
     im = Image.open(os.path.join(D, f"panel_{p['n']:02d}.png")).convert('RGB').resize((PW, PH))
     if p['texto']:  # dónde iría el texto en pantalla (francés)
-        di = ImageDraw.Draw(im); lines = textwrap.wrap(p['texto'], 22); yy = 70
+        di = ImageDraw.Draw(im); lines = textwrap.wrap(p['texto'], 26); yy = 70
         for ln in lines:
             w = di.textlength(ln, font=f_tt); di.rectangle((PW / 2 - w / 2 - 10, yy - 4, PW / 2 + w / 2 + 10, yy + 32), fill='#FFFFFF')
             di.text((PW / 2 - w / 2, yy), ln, font=f_tt, fill='#CD575B'); yy += 40
