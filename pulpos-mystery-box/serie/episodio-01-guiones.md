@@ -6,6 +6,9 @@
 - Sin publicidad dentro del vídeo. Lo comercial va en la descripción.
 - Escenario: un arrecife de coral bajo el agua, casi estático (solo algas y burbujas se mueven, despacio).
 - **Los pulpos de la serie no llevan la anilla del llavero.**
+- **Nunca llevan cejas.** La emoción se expresa con la forma de los ojos (el rojo: ojos rasgados en diagonal, símbolo 💢 en la frente y boca ovalada aplastada, como su modelo original).
+- Colores de los renders reales: morado cuerpo ≈ #9875E8, labios ≈ #C34864; rojo cuerpo ≈ #E96459, labios ≈ #DE779E. Ojos negros brillantes.
+- Fondos con mucha luz y colores vivos (gestión de color «Standard» en Blender; AgX lava los colores).
 - El rojo **no** infla las mejillas (no es su diseño original). Excepción: el «intento 2» del guion 2.
 - Sonido: ukelele suave y pops. El enojo suena grave y suave (burbujeo grave, *plof* en la arena), nunca agudo.
 
@@ -54,5 +57,5 @@
 
 ### Plan del primer render (clay, sin luz ni color)
 - Blender, 1080×1920, 30 fps, Workbench en gris (sin materiales ni iluminación final), solo para revisar cámara, ritmo y poses.
-- Modelos: pulpo normal (`OctoSmoot.stl`, sin anilla) y pulpo enojado (pendiente de que Avril lo suba; de momento, cejas provisionales).
+- Modelos: pulpo normal (`OctoSmoot.stl`, sin anilla) y pulpo enojado (pendiente de que Avril lo suba; de momento, ojos del normal recortados en diagonal).
 - Fondo: pendiente de elegir entre las 4 fotos de `serie/fondos/` (script `serie/tools/fondos_arrecife.py`).

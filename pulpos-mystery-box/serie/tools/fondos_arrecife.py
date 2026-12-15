@@ -162,7 +162,7 @@ def sand(col, ripples=True, caustics=False):
         ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
         ramp.color_ramp.elements[1].position = 0.1; ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
         mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'ADD'
-        mix.inputs['Factor'].default_value = 0.6; mix.inputs[6].default_value = hexrgb(col); mix.inputs[7].default_value = hexrgb('#FFFBE0')
+        mix.inputs['Factor'].default_value = 0.6 if VAR == 2 else 0.35; mix.inputs[6].default_value = hexrgb(col); mix.inputs[7].default_value = hexrgb('#FFFBE0')
         nt.links.new(vor.outputs['Distance'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs['Factor'])
         nt.links.new(mix.outputs[2], b.inputs['Base Color'])
     else:
@@ -171,7 +171,8 @@ def sand(col, ripples=True, caustics=False):
 
 
 # ---------------------------------------------------------------- pulpos
-def octopus(name, x, body, lip, brows=False, rot=0.0):
+def octopus(name, x, body, lip, angry=False, rot=0.0):
+    """Pulpo de la serie: SIN anilla y SIN cejas (la emoción va en la forma de los ojos)."""
     bpy.ops.wm.stl_import(filepath=STL)
     raw = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = raw
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
@@ -179,38 +180,43 @@ def octopus(name, x, body, lip, brows=False, rot=0.0):
     parts = [o for o in bpy.context.selected_objects]
     for o in parts:
         n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
-        if n > 5000: m = mat(name + 'cuerpo', body, 0.45, coat=0.25)
+        if n > 5000: m = mat(name + 'cuerpo', body, 0.35, coat=0.35)
         elif c.z > 2.0:  # la anilla del llavero NO sale en la serie
             bpy.data.objects.remove(o, do_unlink=True); continue
-        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500: m = mat('ojo', '#2A2830', 0.25, coat=0.6)
+        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500:
+            m = mat('ojo', '#101010', 0.15, coat=1.0)
+            if angry:  # ojo rasgado: corte en diagonal, más bajo hacia el centro de la cara
+                th = math.radians(-28 if c.x > 0 else 28)
+                P = Vector((c.x, c.y, c.z + 0.03)); nrm = Vector((math.sin(th), 0, math.cos(th)))
+                bpy.ops.mesh.primitive_cube_add(size=1.0, location=P + nrm * 0.5)
+                cut = bpy.context.object; cut.rotation_euler = (0, th, 0); cut.hide_render = True; cut.hide_viewport = True
+                bo = o.modifiers.new('rasgado', 'BOOLEAN'); bo.object = cut; bo.operation = 'DIFFERENCE'
+                cut.parent = root
         else:
-            sz = max(v.co.x for v in o.data.vertices) - min(v.co.x for v in o.data.vertices)
-            m = mat(name + 'labio', lip, 0.4) if sz > 0.38 else mat('boca', '#FFFFFF', 0.4)
+            if angry:  # boca ovalada y aplastada, como el modelo del rojo
+                cc = c.copy()
+                for v in o.data.vertices:
+                    d = v.co - cc; v.co = cc + Vector((d.x * 1.3, d.y, d.z * 0.55))
+            m = mat(name + 'labio', lip, 0.35, coat=0.4)
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
-    if brows:  # cejas provisionales de enojo (hasta tener el modelo original del rojo)
-        bm_ = mat(name + 'ceja', '#7A1F24', 0.4)
-        for s in (-1, 1):
-            a = Vector((s * 0.62, 1.24, 1.72)); b = Vector((s * 0.18, 1.29, 1.6))
-            o = cyl(name + 'ceja', a, b, 0.06, 0.06, bm_, 12); o.parent = root
-            ball(name + 'cp', a, 0.06, bm_, 12).parent = root; ball(name + 'cp', b, 0.06, bm_, 12).parent = root
     return root
 
 
 # ---------------------------------------------------------------- paletas (sin rojo/morado; los personajes son el color)
 PAL = {
-    1: dict(water='#5CC3D6', deep='#2C8CB4', sand='#EBD3A0', c=['#8DD0F7', '#FFE07A', '#7FD8BE', '#B9EBDF', '#F7F0C8'], rock='#9FB8C2'),
-    2: dict(water='#6FD3E0', deep='#2E9CC0', sand='#EFD8A6', c=['#8DD0F7', '#FFD95C', '#6CCFB0', '#C6F0E4', '#FFF2B0'], rock='#A9C2CA'),
-    3: dict(water='#4FB7C8', deep='#25809F', sand='#E2CC98', c=['#6CC9A0', '#A7E07C', '#FFE07A', '#4FA88A', '#CDEFB0'], rock='#93ADB5'),
-    4: dict(water='#8FD8EE', deep='#4FA9D6', sand='#FEF3C9', c=['#8DD0F7', '#FFE7A0', '#A8E6CF', '#CFF3FF', '#FFF7D6'], rock='#A9DDF5'),
+    1: dict(water='#7FDDEB', deep='#3AA6CF', sand='#EBD3A0', c=['#8DD0F7', '#FFE07A', '#7FD8BE', '#B9EBDF', '#F7F0C8'], rock='#B5D3DC'),
+    2: dict(water='#8FE6F0', deep='#3FB0D4', sand='#EFD8A6', c=['#8DD0F7', '#FFD95C', '#6CCFB0', '#C6F0E4', '#FFF2B0'], rock='#BCD8E0'),
+    3: dict(water='#74D4E2', deep='#3398BD', sand='#E2CC98', c=['#6CC9A0', '#A7E07C', '#FFE07A', '#4FA88A', '#CDEFB0'], rock='#A9C8D1'),
+    4: dict(water='#A8E6F6', deep='#5EBCE6', sand='#F2DDA2', c=['#8DD0F7', '#FFE7A0', '#A8E6CF', '#CFF3FF', '#FFF7D6'], rock='#A9DDF5'),
 }[VAR]
 TOY = VAR == 4
 R = 0.8 if TOY else 0.55
 C = [mat(f'coral{i}', col, R) for i, col in enumerate(PAL['c'])]
 bub = mat('burbuja_m', '#E8FAFF', 0.05, alpha=0.35)
 
-sand(PAL['sand'], ripples=not TOY, caustics=VAR == 2)
-octopus('morado', -1.55, '#8363D8', '#B9A6F0', rot=math.radians(-12))
-octopus('rojo', 1.65, '#D94B4B', '#F29A8E', brows=True, rot=math.radians(14))
+sand(PAL['sand'], ripples=not TOY, caustics=not TOY)
+octopus('morado', -1.55, '#8A5CE0', '#C34864', rot=math.radians(-12))
+octopus('rojo', 1.65, '#E5443A', '#DE779E', angry=True, rot=math.radians(14))
 
 if VAR in (1, 2, 4):
     # roca-casa con agujeros a la izquierda (escenario fijo de la serie)
@@ -285,13 +291,15 @@ ramp.color_ramp.elements[0].color = hexrgb(PAL['deep']); ramp.color_ramp.element
 ramp.color_ramp.elements[0].position = 0.45; ramp.color_ramp.elements[1].position = 0.75
 nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], grad.inputs['Vector'])
 nt.links.new(grad.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], bg.inputs['Color'])
-bg.inputs['Strength'].default_value = 0.9
+bg.inputs['Strength'].default_value = 1.5
 
-sun = bpy.data.lights.new('sol', 'SUN'); sun.energy = 3.2 if VAR != 4 else 2.4; sun.angle = math.radians(12 if VAR != 4 else 30)
+sun = bpy.data.lights.new('sol', 'SUN'); sun.energy = 5.5 if VAR != 4 else 4.5; sun.angle = math.radians(12 if VAR != 4 else 30)
 sun.color = hexrgb('#FFF6E0')[:3]
 so = link(bpy.data.objects.new('sol', sun)); so.rotation_euler = (math.radians(28), math.radians(-14), math.radians(20))
-fill = bpy.data.lights.new('relleno', 'AREA'); fill.energy = 900; fill.size = 10; fill.color = hexrgb('#BDEFFF')[:3]
+fill = bpy.data.lights.new('relleno', 'AREA'); fill.energy = 2200; fill.size = 10; fill.color = hexrgb('#BDEFFF')[:3]
 fo = link(bpy.data.objects.new('relleno', fill)); fo.location = (0, -10, 6); fo.rotation_euler = (math.radians(65), 0, 0)
+rim = bpy.data.lights.new('contraluz', 'AREA'); rim.energy = 1500; rim.size = 8; rim.color = hexrgb('#E6FBFF')[:3]
+ro = link(bpy.data.objects.new('contraluz', rim)); ro.location = (0, 6, 7); ro.rotation_euler = (math.radians(-50), 0, 0)
 
 cam_d = bpy.data.cameras.new('cam'); cam_d.lens = 32; cam_d.sensor_fit = 'VERTICAL'; cam_d.sensor_height = 36
 cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 5.6; cam_d.dof.focus_distance = 10.2
@@ -301,8 +309,8 @@ cam.location = (0, -9.5, 5.2); cam.rotation_euler = (math.radians(74), 0, 0)
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 sc.cycles.samples = 24 if PREV else 96; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.resolution_percentage = 40 if PREV else 100
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy' if TOY else 'AgX - Base Contrast'
-sc.view_settings.exposure = -0.25 if VAR in (2, 4) else 0.0
+sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+sc.view_settings.exposure = -1.0
 
 # niebla de agua barata: pase de niebla (mist) mezclado con el color del agua en el compositor
 sc.view_layers[0].use_pass_mist = True
@@ -311,7 +319,7 @@ sc.use_nodes = True; ct = sc.node_tree
 for n in list(ct.nodes): ct.nodes.remove(n)
 rl = ct.nodes.new('CompositorNodeRLayers'); comp = ct.nodes.new('CompositorNodeComposite')
 mix = ct.nodes.new('CompositorNodeMixRGB'); mix.inputs[2].default_value = hexrgb(PAL['water'])
-mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 0.15 if TOY else (0.4 if VAR == 2 else 0.55)
+mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 0.12 if TOY else 0.3
 ct.links.new(rl.outputs['Mist'], mm.inputs[0]); ct.links.new(mm.outputs[0], mix.inputs[0])
 ct.links.new(rl.outputs['Image'], mix.inputs[1]); ct.links.new(mix.outputs[0], comp.inputs['Image'])
 

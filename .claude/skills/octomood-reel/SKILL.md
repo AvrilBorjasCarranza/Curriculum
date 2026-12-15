@@ -14,7 +14,7 @@ Si el resumen y el registro se contradicen, manda el registro (es más reciente)
 1. **No gastar dinero.** Nada de anuncios, «Booster», apps de pago ni música con licencia de pago. Si algo cuesta, para y avisa.
 2. **Privacidad:** nunca mostrar ni escribir nada sobre la ubicación real de Avril ni su situación legal. La marca solo dice «RenardLab3D · Metz». Horarios siempre en **UTC-6**.
 3. Sin negro en el empaque, salvo la silueta del pulpo secreto.
-4. **El color es la emoción** (idea central): morado = el pulpo normal, que puede volverse cualquier color/emoción; rojo = enojo. Los personajes no tienen nombre. Ya no hay calendario de revelaciones.
+4. **El color es la emoción** (idea central): morado = el pulpo normal, que puede volverse cualquier color/emoción; rojo = enojo. Los personajes no tienen nombre. Ya no hay calendario de revelaciones. En la serie: sin anilla y **nunca cejas** (la emoción va en la forma de los ojos).
 5. Toques de burbujas (pops) en el estilo.
 6. Nada de sonidos agudos, ladridos ni sonidos de perritos.
 7. No repetir un clip ya usado (el registro lista los clips usados).
