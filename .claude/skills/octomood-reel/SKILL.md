@@ -14,7 +14,7 @@ Si el resumen y el registro se contradicen, manda el registro (es más reciente)
 1. **No gastar dinero.** Nada de anuncios, «Booster», apps de pago ni música con licencia de pago. Si algo cuesta, para y avisa.
 2. **Privacidad:** nunca mostrar ni escribir nada sobre la ubicación real de Avril ni su situación legal. La marca solo dice «RenardLab3D · Metz». Horarios siempre en **UTC-6**.
 3. Sin negro en el empaque, salvo la silueta del pulpo secreto.
-4. **Sin rojo** hasta que el 2/6 se revele oficialmente (míralo en el registro).
+4. **El color es la emoción** (idea central): morado = el pulpo normal, que puede volverse cualquier color/emoción; rojo = enojo. Los personajes no tienen nombre. Ya no hay calendario de revelaciones.
 5. Toques de burbujas (pops) en el estilo.
 6. Nada de sonidos agudos, ladridos ni sonidos de perritos.
 7. No repetir un clip ya usado (el registro lista los clips usados).
@@ -67,7 +67,8 @@ Si el resumen y el registro se contradicen, manda el registro (es más reciente)
 ## Paso 6 · Revisión de reglas (antes de tocar Instagram)
 Comprueba y escribe a Avril una lista con ✅/❌ para cada punto:
 - Nada de ubicación real, país de origen, situación legal, papeles ni nombres de personas en vídeo, texto, descripción o portada. Solo «RenardLab3D · Metz».
-- Sin rojo (mira fotogramas con un histograma de tonos rojos además de a ojo). Sin negro salvo la silueta secreta.
+- Cada color aparece solo con su emoción. Sin negro salvo la silueta secreta.
+- **Episodios de la serie** (`pulpos-mystery-box/serie/`): nada de publicidad dentro del vídeo (ni «porte-clés», ni precio, ni tarjeta de «próximo pulpo»). La parte comercial va solo en la descripción.
 - Hay pops; ningún sonido agudo ni de perro (verifícalo con `earshot`).
 - Ningún clip repetido del registro.
 - Formato: `ffprobe` muestra h264 High, yuv420p, 1080×1920, faststart; loudness ≈ −14 LUFS.
