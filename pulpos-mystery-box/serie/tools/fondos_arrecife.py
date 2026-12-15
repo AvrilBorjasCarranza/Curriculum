@@ -1,0 +1,320 @@
+"""Cuatro propuestas de fondo de arrecife para la serie OctoMood (Blender 4.5+, Cycles).
+
+Uso: blender -b -P fondos_arrecife.py -- <salida_dir> <variante 1..4> [--preview]
+  1 claro del arrecife (escenario fijo con roca-casa)
+  2 arrecife poco profundo con rayos de luz y reflejos en la arena
+  3 jardín de algas y anémonas
+  4 arrecife estilizado tipo juguete (pastel, mate)
+Reglas de color: sin corales rojos ni morados (son colores-emoción de los personajes), sin negro.
+El fondo es casi estático: todo lo que hay es decorado quieto; solo algas/burbujas se moverían en el vídeo.
+"""
+import bpy, bmesh, math, os, random, sys
+from mathutils import Vector, noise
+
+argv = sys.argv[sys.argv.index('--') + 1:]
+OUT, VAR = argv[0], int(argv[1]); PREV = '--preview' in argv
+HERE = os.path.dirname(os.path.abspath(__file__))
+STL = os.path.join(HERE, '..', '..', '..', 'reel-3d', 'assets', 'modelo', 'OctoSmoot.stl')
+rnd = random.Random(7 + VAR)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+
+
+def hexrgb(h, a=1.0):
+    h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c) + (a,)
+
+
+MATS = {}
+def mat(name, col, rough=0.55, emit=0.0, alpha=1.0, coat=0.0, sss=0.0):
+    if name in MATS: return MATS[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = hexrgb(col); b.inputs['Roughness'].default_value = rough
+    b.inputs['Coat Weight'].default_value = coat
+    if sss:
+        b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (0.3, 0.3, 0.3)
+    if emit:
+        b.inputs['Emission Color'].default_value = hexrgb(col); b.inputs['Emission Strength'].default_value = emit
+    if alpha < 1:
+        b.inputs['Alpha'].default_value = alpha
+    MATS[name] = m; return m
+
+
+def link(o):
+    sc.collection.objects.link(o); return o
+
+
+def smooth(o):
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+
+def blob(name, loc, scale, col, amp=0.18, freq=1.6, sub=4, m=None, seed=0):
+    """Forma orgánica: icosfera con ruido (corales cerebro, rocas, esponjas)."""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    off = Vector((seed * 3.1, seed * 1.7, seed * 2.3))
+    for v in bm.verts:
+        n = noise.noise(v.co * freq + off); v.co *= 1 + amp * n
+    bm.to_mesh(me); bm.free()
+    o = link(bpy.data.objects.new(name, me)); o.location = loc; o.scale = scale
+    o.data.materials.append(m or mat(name + '_m', col)); return smooth(o)
+
+
+def cyl(name, a, b, r1, r2, m, verts=20):
+    """Cilindro/cono entre dos puntos (ramas, tubos, tallos)."""
+    a, b = Vector(a), Vector(b); d = b - a
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=d.length, location=(a + b) / 2)
+    o = bpy.context.object; o.name = name
+    o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    o.data.materials.append(m); return smooth(o)
+
+
+def ball(name, loc, r, m, seg=24):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=seg, ring_count=seg // 2)
+    o = bpy.context.object; o.name = name; o.data.materials.append(m); return smooth(o)
+
+
+def branch_coral(name, base, h, m, depth=3, spread=0.55, r=0.13):
+    """Coral ramificado (cuernos de ciervo), puntas redondeadas."""
+    def grow(p, dirv, length, rad, d):
+        q = p + dirv * length
+        cyl(name, p, q, rad, rad * 0.78, m, 12); ball(name + 'p', q, rad * 0.8, m, 12)
+        if d == 0: return
+        for k in range(2 if d < depth else 3):
+            ang = rnd.uniform(0, 2 * math.pi)
+            nd = (dirv + Vector((math.cos(ang), math.sin(ang), 0)) * spread).normalized()
+            grow(q, nd, length * 0.72, rad * 0.75, d - 1)
+    grow(Vector(base), Vector((0, 0, 1)), h, r, depth)
+
+
+def fan_coral(name, loc, w, h, m, rot=0):
+    """Abanico de mar: disco aplanado con agujeros de Voronoi (vía modificador de desplazamiento suave)."""
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=loc)
+    o = bpy.context.object; o.name = name
+    o.scale = (w, 1, h); o.rotation_euler = (math.radians(90), 0, rot)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=10); bpy.ops.object.mode_set(mode='OBJECT')
+    so = o.modifiers.new('grosor', 'SOLIDIFY'); so.thickness = 0.06
+    tx = bpy.data.textures.new(name + 't', 'VORONOI'); tx.noise_scale = 0.18
+    dm = o.modifiers.new('ondas', 'DISPLACE'); dm.texture = tx; dm.strength = 0.12; dm.direction = 'Z'
+    o.data.materials.append(m); return smooth(o)
+
+
+def tube_sponge(name, base, m, n=4):
+    for k in range(n):
+        a = rnd.uniform(0, 2 * math.pi); rr = rnd.uniform(0, 0.35)
+        p = Vector(base) + Vector((math.cos(a) * rr, math.sin(a) * rr, 0)); h = rnd.uniform(0.8, 1.6)
+        o = cyl(name, p, p + Vector((rnd.uniform(-.1, .1), rnd.uniform(-.1, .1), h)), 0.2, 0.24, m, 24)
+        so = o.modifiers.new('hueco', 'SOLIDIFY'); so.thickness = 0.05
+        # vacía la tapa superior para que se vea el tubo
+        me = o.data; bm = bmesh.new(); bm.from_mesh(me)
+        top = [f for f in bm.faces if f.normal.z > 0.9 and f.calc_center_median().z > 0]
+        bmesh.ops.delete(bm, geom=top, context='FACES'); bm.to_mesh(me); bm.free()
+
+
+def kelp(name, base, h, m, sway=0.0):
+    """Alga cinta: tira curvada (en el vídeo sería lo único que se mece)."""
+    seg = 16; w = 0.16; verts = []; faces = []
+    for i in range(seg + 1):
+        t = i / seg; z = t * h
+        x = math.sin(t * 2.4 + sway) * 0.35 * t; y = math.cos(t * 1.7 + sway) * 0.15 * t
+        ww = w * (0.6 + 0.8 * math.sin(math.pi * min(t * 1.1, 1)))
+        verts += [(x - ww, y, z), (x + ww, y, z)]
+        if i: faces.append((2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces)
+    o = link(bpy.data.objects.new(name, me)); o.location = base; o.rotation_euler = (0, 0, rnd.uniform(0, math.pi))
+    so = o.modifiers.new('g', 'SOLIDIFY'); so.thickness = 0.03
+    o.modifiers.new('s', 'SUBSURF').levels = 1
+    o.data.materials.append(m); return smooth(o)
+
+
+def anemone(name, base, r, body_m, tip_m, n=26):
+    blob(name + 'b', Vector(base) + Vector((0, 0, r * 0.4)), (r, r, r * 0.55), None, amp=0.05, m=body_m, sub=3)
+    for k in range(n):
+        a = 2 * math.pi * k / n + rnd.uniform(-.1, .1); rr = r * rnd.uniform(0.2, 0.85)
+        p = Vector(base) + Vector((math.cos(a) * rr, math.sin(a) * rr, r * 0.8))
+        q = p + Vector((math.cos(a) * 0.25, math.sin(a) * 0.25, rnd.uniform(0.45, 0.75) * r * 1.6))
+        cyl(name + 't', p, q, 0.06 * r, 0.035 * r, tip_m, 8); ball(name + 'tp', q, 0.05 * r, tip_m, 8)
+
+
+def bubbles(n, area, m):
+    for k in range(n):
+        p = (rnd.uniform(*area[0]), rnd.uniform(*area[1]), rnd.uniform(*area[2]))
+        ball('burbuja', p, rnd.uniform(0.05, 0.16), m, 16)
+
+
+# ---------------------------------------------------------------- arena
+def sand(col, ripples=True, caustics=False):
+    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 10, 0)); o = bpy.context.object; o.name = 'arena'
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=120); bpy.ops.object.mode_set(mode='OBJECT')
+    for v in o.data.vertices:
+        x, y = v.co.x, v.co.y
+        h = 0.25 * noise.noise(Vector((x * 0.08, y * 0.08, 0.3)))
+        if ripples: h += 0.025 * math.sin(x * 2.2 + noise.noise(Vector((x * .2, y * .2, 1))) * 3)
+        v.co.z = h if abs(x) > 3 or y > 3 else h * 0.2  # claro central casi plano
+    smooth(o)
+    m = bpy.data.materials.new('arena_m'); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.9
+    if caustics:  # reflejos de luz del agua sobre la arena (patrón Voronoi estático)
+        vor = nt.nodes.new('ShaderNodeTexVoronoi'); vor.feature = 'DISTANCE_TO_EDGE'; vor.inputs['Scale'].default_value = 1.1
+        ramp = nt.nodes.new('ShaderNodeValToRGB')
+        ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+        ramp.color_ramp.elements[1].position = 0.1; ramp.color_ramp.elements[1].color = (0, 0, 0, 1)
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'ADD'
+        mix.inputs['Factor'].default_value = 0.6; mix.inputs[6].default_value = hexrgb(col); mix.inputs[7].default_value = hexrgb('#FFFBE0')
+        nt.links.new(vor.outputs['Distance'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], mix.inputs['Factor'])
+        nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+    else:
+        b.inputs['Base Color'].default_value = hexrgb(col)
+    o.data.materials.append(m); return o
+
+
+# ---------------------------------------------------------------- pulpos
+def octopus(name, x, body, lip, brows=False, rot=0.0):
+    bpy.ops.wm.stl_import(filepath=STL)
+    raw = bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active = raw
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
+    root = link(bpy.data.objects.new(name, None)); root.location = (x, 0, 0.09); root.rotation_euler = (0, 0, math.pi + rot)
+    parts = [o for o in bpy.context.selected_objects]
+    for o in parts:
+        n = len(o.data.vertices); c = sum((v.co for v in o.data.vertices), Vector()) / n
+        if n > 5000: m = mat(name + 'cuerpo', body, 0.45, coat=0.25)
+        elif c.z > 2.0:  # la anilla del llavero NO sale en la serie
+            bpy.data.objects.remove(o, do_unlink=True); continue
+        elif abs(abs(c.x) - 0.4) < 0.15 and n < 500: m = mat('ojo', '#2A2830', 0.25, coat=0.6)
+        else:
+            sz = max(v.co.x for v in o.data.vertices) - min(v.co.x for v in o.data.vertices)
+            m = mat(name + 'labio', lip, 0.4) if sz > 0.38 else mat('boca', '#FFFFFF', 0.4)
+        o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
+    if brows:  # cejas provisionales de enojo (hasta tener el modelo original del rojo)
+        bm_ = mat(name + 'ceja', '#7A1F24', 0.4)
+        for s in (-1, 1):
+            a = Vector((s * 0.62, 1.24, 1.72)); b = Vector((s * 0.18, 1.29, 1.6))
+            o = cyl(name + 'ceja', a, b, 0.06, 0.06, bm_, 12); o.parent = root
+            ball(name + 'cp', a, 0.06, bm_, 12).parent = root; ball(name + 'cp', b, 0.06, bm_, 12).parent = root
+    return root
+
+
+# ---------------------------------------------------------------- paletas (sin rojo/morado; los personajes son el color)
+PAL = {
+    1: dict(water='#5CC3D6', deep='#2C8CB4', sand='#EBD3A0', c=['#8DD0F7', '#FFE07A', '#7FD8BE', '#B9EBDF', '#F7F0C8'], rock='#9FB8C2'),
+    2: dict(water='#6FD3E0', deep='#2E9CC0', sand='#EFD8A6', c=['#8DD0F7', '#FFD95C', '#6CCFB0', '#C6F0E4', '#FFF2B0'], rock='#A9C2CA'),
+    3: dict(water='#4FB7C8', deep='#25809F', sand='#E2CC98', c=['#6CC9A0', '#A7E07C', '#FFE07A', '#4FA88A', '#CDEFB0'], rock='#93ADB5'),
+    4: dict(water='#8FD8EE', deep='#4FA9D6', sand='#FEF3C9', c=['#8DD0F7', '#FFE7A0', '#A8E6CF', '#CFF3FF', '#FFF7D6'], rock='#A9DDF5'),
+}[VAR]
+TOY = VAR == 4
+R = 0.8 if TOY else 0.55
+C = [mat(f'coral{i}', col, R) for i, col in enumerate(PAL['c'])]
+bub = mat('burbuja_m', '#E8FAFF', 0.05, alpha=0.35)
+
+sand(PAL['sand'], ripples=not TOY, caustics=VAR == 2)
+octopus('morado', -1.55, '#8363D8', '#B9A6F0', rot=math.radians(-12))
+octopus('rojo', 1.65, '#D94B4B', '#F29A8E', brows=True, rot=math.radians(14))
+
+if VAR in (1, 2, 4):
+    # roca-casa con agujeros a la izquierda (escenario fijo de la serie)
+    rk = blob('roca_casa', (-4.6, 6.5, 2.2), (2.6, 2.2, 3.0), PAL['rock'], amp=0.22 if not TOY else 0.06, freq=1.2, sub=5,
+              m=mat('roca', PAL['rock'], 0.9 if not TOY else 0.8), seed=VAR)
+    for k, (p, r) in enumerate([((-3.4, 4.8, 2.6), 0.55), ((-4.2, 4.5, 4.0), 0.4), ((-2.6, 5.4, 1.2), 0.35)]):
+        cut = ball('hueco', p, r, C[0]); bo = rk.modifiers.new(f'h{k}', 'BOOLEAN'); bo.object = cut; bo.operation = 'DIFFERENCE'; cut.hide_render = True; cut.hide_viewport = True
+    # corales alrededor del claro
+    blob('cerebro1', (3.6, 4.6, 0.55), (1.2, 1.1, 0.75), None, amp=0.1 if TOY else 0.14, freq=4 if not TOY else 1.5, m=C[1], seed=2)
+    blob('cerebro2', (-2.2, 9.5, 0.6), (1.4, 1.2, 0.8), None, amp=0.12, freq=3.5, m=C[1], seed=5)
+    branch_coral('ramas1', (4.4, 7.0, 0), 1.7, C[0], depth=3)
+    branch_coral('ramas2', (2.1, 10.5, 0), 1.6, C[2], depth=3)
+    tube_sponge('tubos', (5.8, 10, 0), C[3], n=5)
+    blob('roca2', (6.4, 13, 1.2), (2.4, 2.0, 2.2), None, amp=0.2, freq=1.4, m=mat('roca', PAL['rock']), seed=9)
+    for i in range(14):  # piedritas y conchitas del primer plano
+        x = rnd.uniform(-4.5, 4.5); y = rnd.uniform(-3, 3)
+        if abs(x) < 2.6 and y < 1.5: continue
+        blob('piedra', (x, y, 0.05), (rnd.uniform(.1, .25),) * 2 + (0.09,), None, amp=0.2, m=C[4] if i % 2 else mat('roca', PAL['rock']), seed=i)
+    # fondo lleno: una cresta de rocas con corales encima, para que no quede agua vacía arriba
+    for k, x in enumerate([-9, -5.5, -2, 1.5, 5, 8.5]):
+        y = 15 + rnd.uniform(-1, 1.5); hh = rnd.uniform(4.5, 7.0)
+        blob('cresta', (x, y, hh * 0.45), (2.6, 2.2, hh), None, amp=0.18 if not TOY else 0.05, freq=1.3, m=mat('roca', PAL['rock']), seed=20 + k)
+        top = (x + rnd.uniform(-.8, .8), y - 1.2, hh * 1.2)
+        if k % 2: branch_coral('ramas_c', top, 1.0, C[k % 3], depth=2)
+        else: blob('cerebro_c', top, (0.9, 0.8, 0.55), None, amp=0.12, freq=3.5, m=C[1], seed=k)
+    for k in range(9):  # corales medianos repartidos alrededor del claro
+        x = rnd.choice([-1, 1]) * rnd.uniform(3.2, 7.5); y = rnd.uniform(5, 13)
+        kind = k % 3
+        if kind == 0: branch_coral('ramas_m', (x, y, 0), rnd.uniform(0.8, 1.3), C[(k // 3) % 3], depth=3)
+        elif kind == 1: blob('cerebro_m', (x, y, 0.4), (0.8, 0.75, 0.55), None, amp=0.12, freq=3.5, m=C[1 if k % 2 else 4], seed=30 + k)
+        else: tube_sponge('tubos_m', (x, y, 0), C[3], n=3)
+    if VAR == 1:  # detalle de la idea 3: unas algas al fondo
+        for k in range(5): kelp('alga', (rnd.uniform(-1, 4), rnd.uniform(13, 16), 0), rnd.uniform(3, 5), mat('alga', '#4FA88A', 0.6))
+
+if VAR == 3:  # jardín de algas y anémonas
+    for k in range(26):
+        x = rnd.uniform(-7, 7); y = rnd.uniform(4, 16)
+        if abs(x) < 3 and y < 6: continue
+        kelp('alga', (x, y, 0), rnd.uniform(2.5, 6.5), C[0] if k % 3 else C[3], sway=rnd.uniform(0, 3))
+    for k, (x, y, r) in enumerate([(-3.6, 3.6, 0.9), (3.8, 4.2, 1.0), (-1.2, 8.5, 0.8), (5.2, 9.5, 1.1), (-5.5, 10, 1.0), (1.8, 6.5, 0.6)]):
+        anemone('anemona', (x, y, 0), r, C[3 if k % 2 else 2], C[1 if k % 2 else 4], n=30)
+    blob('roca', (0.8, 14, 1.5), (3, 2.2, 2.4), None, amp=0.2, m=mat('roca', PAL['rock'], 0.9), seed=4)
+    for i in range(10):
+        x = rnd.uniform(-4.5, 4.5); y = rnd.uniform(-3, 3)
+        if abs(x) < 2.6 and y < 1.5: continue
+        blob('piedra', (x, y, 0.05), (rnd.uniform(.1, .25),) * 2 + (0.09,), None, amp=0.2, m=mat('roca', PAL['rock']), seed=i)
+
+if VAR == 2:  # rayos de luz: conos de luz suave muy transparentes (falsos «god rays», baratos de renderizar)
+    rm = bpy.data.materials.new('rayo'); rm.use_nodes = True; nt = rm.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = hexrgb('#FFFBE6'); em.inputs['Strength'].default_value = 0.5
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs['Fac'].default_value = 0.08
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.6
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 0.16
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(lw.outputs['Facing'], inv.inputs[1]); nt.links.new(inv.outputs[0], mul.inputs[0]); nt.links.new(mul.outputs[0], mx.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    for k, (x, y, w) in enumerate([(-3, 7, 1.1), (0.5, 9, 0.8), (3.5, 6, 1.3), (-0.8, 3.5, 0.6)]):
+        o = cyl('rayo', (x + 2.5, y + 1, 16), (x, y, -0.2), w * 0.5, w, rm, 32)
+        o.visible_shadow = False
+
+bubbles(7 if VAR != 3 else 10, ((-4, 4), (1, 10), (2.5, 8.5)), bub)
+
+# ---------------------------------------------------------------- agua, luz y cámara
+w = bpy.data.worlds.new('agua'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+bg = nt.nodes['Background']; grad = nt.nodes.new('ShaderNodeTexGradient'); grad.gradient_type = 'LINEAR'
+tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, math.radians(-90), 0)
+ramp = nt.nodes.new('ShaderNodeValToRGB')
+ramp.color_ramp.elements[0].color = hexrgb(PAL['deep']); ramp.color_ramp.elements[1].color = hexrgb(PAL['water'])
+ramp.color_ramp.elements[0].position = 0.45; ramp.color_ramp.elements[1].position = 0.75
+nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], grad.inputs['Vector'])
+nt.links.new(grad.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], bg.inputs['Color'])
+bg.inputs['Strength'].default_value = 0.9
+
+sun = bpy.data.lights.new('sol', 'SUN'); sun.energy = 3.2 if VAR != 4 else 2.4; sun.angle = math.radians(12 if VAR != 4 else 30)
+sun.color = hexrgb('#FFF6E0')[:3]
+so = link(bpy.data.objects.new('sol', sun)); so.rotation_euler = (math.radians(28), math.radians(-14), math.radians(20))
+fill = bpy.data.lights.new('relleno', 'AREA'); fill.energy = 900; fill.size = 10; fill.color = hexrgb('#BDEFFF')[:3]
+fo = link(bpy.data.objects.new('relleno', fill)); fo.location = (0, -10, 6); fo.rotation_euler = (math.radians(65), 0, 0)
+
+cam_d = bpy.data.cameras.new('cam'); cam_d.lens = 32; cam_d.sensor_fit = 'VERTICAL'; cam_d.sensor_height = 36
+cam_d.dof.use_dof = True; cam_d.dof.aperture_fstop = 5.6; cam_d.dof.focus_distance = 10.2
+cam = link(bpy.data.objects.new('cam', cam_d)); sc.camera = cam
+cam.location = (0, -9.5, 5.2); cam.rotation_euler = (math.radians(74), 0, 0)
+
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
+sc.cycles.samples = 24 if PREV else 96; sc.cycles.use_denoising = True
+sc.render.resolution_x, sc.render.resolution_y = 1080, 1920; sc.render.resolution_percentage = 40 if PREV else 100
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy' if TOY else 'AgX - Base Contrast'
+sc.view_settings.exposure = -0.25 if VAR in (2, 4) else 0.0
+
+# niebla de agua barata: pase de niebla (mist) mezclado con el color del agua en el compositor
+sc.view_layers[0].use_pass_mist = True
+w.mist_settings.start = 12; w.mist_settings.depth = 30; w.mist_settings.falloff = 'QUADRATIC'
+sc.use_nodes = True; ct = sc.node_tree
+for n in list(ct.nodes): ct.nodes.remove(n)
+rl = ct.nodes.new('CompositorNodeRLayers'); comp = ct.nodes.new('CompositorNodeComposite')
+mix = ct.nodes.new('CompositorNodeMixRGB'); mix.inputs[2].default_value = hexrgb(PAL['water'])
+mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 0.15 if TOY else (0.4 if VAR == 2 else 0.55)
+ct.links.new(rl.outputs['Mist'], mm.inputs[0]); ct.links.new(mm.outputs[0], mix.inputs[0])
+ct.links.new(rl.outputs['Image'], mix.inputs[1]); ct.links.new(mix.outputs[0], comp.inputs['Image'])
+
+os.makedirs(OUT, exist_ok=True)
+sc.render.filepath = os.path.join(OUT, f'fondo{VAR}{"_prev" if PREV else ""}.png')
+bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)

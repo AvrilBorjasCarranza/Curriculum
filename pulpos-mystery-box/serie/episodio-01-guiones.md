@@ -4,7 +4,8 @@
 - El color es la emoción. El pulpo morado (el normal) puede volverse cualquier color o emoción. Los demás tienen solo la suya: el rojo siempre está enojado.
 - Sin nombres, sin voces. Todo se entiende por lenguaje corporal y expresiones sencillas.
 - Sin publicidad dentro del vídeo. Lo comercial va en la descripción.
-- Escenario: un arrecife de coral bajo el agua.
+- Escenario: un arrecife de coral bajo el agua, casi estático (solo algas y burbujas se mueven, despacio).
+- **Los pulpos de la serie no llevan la anilla del llavero.**
 - El rojo **no** infla las mejillas (no es su diseño original). Excepción: el «intento 2» del guion 2.
 - Sonido: ukelele suave y pops. El enojo suena grave y suave (burbujeo grave, *plof* en la arena), nunca agudo.
 
@@ -53,5 +54,5 @@
 
 ### Plan del primer render (clay, sin luz ni color)
 - Blender, 1080×1920, 30 fps, Workbench en gris (sin materiales ni iluminación final), solo para revisar cámara, ritmo y poses.
-- Modelos: pulpo normal (`OctoSmoot.stl`) y pulpo enojado (pendiente de que Avril lo suba).
-- Fondo: pendiente de elegir.
+- Modelos: pulpo normal (`OctoSmoot.stl`, sin anilla) y pulpo enojado (pendiente de que Avril lo suba; de momento, cejas provisionales).
+- Fondo: pendiente de elegir entre las 4 fotos de `serie/fondos/` (script `serie/tools/fondos_arrecife.py`).
