@@ -8,7 +8,7 @@
 - **Los pulpos de la serie no llevan la anilla del llavero.**
 - **Nunca llevan cejas.** La emoción se expresa con la forma de los ojos (el rojo: ojos rasgados en diagonal, símbolo 💢 en la frente y boca ovalada aplastada, como su modelo original).
 - Colores de los renders reales: morado cuerpo ≈ #9875E8, labios ≈ #C34864; rojo cuerpo ≈ #E96459, labios ≈ #DE779E. Ojos negros brillantes.
-- **Los tentáculos siempre mantienen su base redonda: no se estiran ni se deforman.**
+- **Los tentáculos siempre mantienen su base redonda: no se estiran ni se deforman.** Cada tentáculo es una bolita redonda separada del cuerpo que se mueve ENTERA (sube, baja o se desplaza alrededor); nunca se dobla, gira ni estira (`bolitas()` y `tentaculo()` en `fondos_arrecife.py`). Prueba: `serie/practicas/tentaculos_bolitas.png`.
 - **Boca: siempre dos labios con una pequeña abertura en medio** (como los modelos originales), mismo grosor en todo el contorno (labios carnosos: 1,25 × el grosor del anillo del modelo); formas: abierta, o, sonrisa, seria, triste (`boca()` en `fondos_arrecife.py`). Muestra: `serie/practicas/bocas_formas.png`.
 - **Parpadean** (cierre rápido de 3 fotogramas, 2 cerrado, apertura de 4; el párpado baja desde arriba) y **el morado casi siempre lleva la boca cerrada**; la abre solo en momentos concretos (reír, sorpresa).
 - **Las emociones se descubren.** Un pulpo no muestra una emoción (p. ej. sonreír) hasta que la ha descubierto en la historia; por defecto la boca es neutra (`seria`). La sonrisa solo aparece cuando el guion lo pide.

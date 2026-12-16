@@ -203,35 +203,55 @@ def add_rig(name, body, root):
     bpy.ops.object.mode_set(mode='OBJECT')
     G = {n: body.vertex_groups.new(name=n) for n in ['cuerpo'] + [f'T{k}{p}' for k in range(8) for p in 'ab']}
     def ss(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+    # REGLA: cada tentáculo es una bolita que se mueve ENTERA (peso 1 a un solo hueso, sin doblarse ni estirarse);
+    # solo la unión con el cuerpo y con las bolitas vecinas hace de transición.
     for v in body.data.vertices:
         x, y, z = v.co; r = math.hypot(x, y); va = math.degrees(math.atan2(y, x)) % 360
-        fz = ss((0.95 - z) / 0.4); fr = ss((r - 0.35) / 0.35); t = ss((r - 0.72) / 0.45); tot = 0.0
+        fz = ss((0.85 - z) / 0.25); fr = ss((r - 0.55) / 0.25); tot = 0.0
         for k, ang in enumerate(TENT_ANG):
-            d = abs((va - ang + 180) % 360 - 180); w = math.exp(-(d / 17.0) ** 2) * fz * fr
-            if w > 0.002:
-                G[f'T{k}a'].add([v.index], w * (1 - t), 'REPLACE'); G[f'T{k}b'].add([v.index], w * t, 'REPLACE'); tot += w
+            d = abs((va - ang + 180) % 360 - 180); w = ss((21.0 - d) / 8.0) * fz * fr
+            if w > 0.002: G[f'T{k}a'].add([v.index], w, 'REPLACE'); tot += w
         G['cuerpo'].add([v.index], max(0.0, 1.0 - tot), 'REPLACE')
     md = body.modifiers.new('rig', 'ARMATURE'); md.object = ao
     return ao
 
 
+LOBE_R, LOBE_Z, LOBE_RAD = 0.97, 0.37, 0.40   # bolitas de los tentáculos (medidas sobre el modelo ya acortado)
+
+
+def bolitas(name, body, root):
+    """REGLA: cada tentáculo es una bolita redonda SEPARADA del cuerpo que se mueve entera (nunca se dobla ni se estira).
+    Se quitan del cuerpo las bolitas del modelo, se pone en su lugar una esfera del mismo tamaño y un núcleo redondo
+    por dentro para que, al levantar una bolita, debajo se vea cuerpo y no un hueco."""
+    import bmesh
+    C = [Vector((LOBE_R * math.cos(math.radians(a)), LOBE_R * math.sin(math.radians(a)), LOBE_Z)) for a in TENT_ANG]
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    quitar = [v for v in bm.verts if v.co.z < 0.72]     # toda la parte de abajo del modelo (las bolitas y sus uniones)
+    bmesh.ops.delete(bm, geom=quitar, context='VERTS'); bm.to_mesh(body.data); bm.free()
+    m = body.data.materials[0]
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0, location=(0, 0, 0))
+    nucleo = bpy.context.object; nucleo.name = name + '_nucleo'; nucleo.scale = (1.17, 1.17, 0.62)
+    nucleo.location = (0, 0, 0.78)   # tapa el borde del corte (radio 1,16 a z 0,72)
+    nucleo.data.materials.append(m); smooth(nucleo); nucleo.parent = root
+    for k, c in enumerate(C):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=LOBE_RAD, location=(0, 0, 0))
+        t = bpy.context.object; t.name = f'{name}_T{k}'; t.data.materials.append(m); smooth(t)
+        t.parent = root; t.location = c; t['base'] = tuple(c)
+
+
 def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
-    """Mueve un tentáculo sin mover el cuerpo. lift = subir (grados, + arriba), side = girar en horizontal
-    (+ antihorario visto desde arriba), curl = doblar la punta (+ hacia arriba), stretch = alargar."""
-    from mathutils import Quaternion
-    ao = bpy.data.objects[octo_name + '_rig']; Z = Vector((0, 0, 1))
-    def rot(bn, ang_lift, ang_side):
-        bone = ao.data.bones[bn]; M = bone.matrix_local.to_3x3(); Mi = M.inverted()
-        d = (bone.tail_local - bone.head_local).normalized()
-        q = Quaternion(Mi @ Z, math.radians(ang_side)) @ Quaternion(Mi @ d.cross(Z).normalized(), math.radians(ang_lift))
-        pb = ao.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q
-    rot(f'T{k}a', lift, side); rot(f'T{k}b', curl, 0)
-    # REGLA: los tentáculos mantienen su base redonda; nunca se estiran (stretch se ignora)
+    """Mueve una bolita de tentáculo ENTERA (traslación, sin deformarla).
+    lift = cuánto sube (grados, 90 ≈ 0,55 de altura y un poco hacia fuera; negativo = baja un poco, solo en el aire),
+    side = desplazamiento alrededor del cuerpo (grados). curl y stretch se ignoran (regla de la serie)."""
+    t = bpy.data.objects[f'{octo_name}_T{k}']; ang = math.radians(TENT_ANG[k])
+    u = math.sin(math.radians(max(-30.0, min(110.0, lift))))
+    out = Vector((math.cos(ang), math.sin(ang), 0)); tan = Vector((-math.sin(ang), math.cos(ang), 0))
+    t.location = Vector(t['base']) + Vector((0, 0, 0.55 * u)) + out * (0.12 * abs(u)) + tan * (0.9 * math.radians(side))
 
 
 def tentaculos_reset(octo_name):
-    for pb in bpy.data.objects[octo_name + '_rig'].pose.bones:
-        pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    for k in range(8):
+        t = bpy.data.objects[f'{octo_name}_T{k}']; t.location = Vector(t['base'])
 
 
 def boca(octo_name, forma='abierta'):
@@ -290,7 +310,7 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
             bpy.data.objects.remove(o, do_unlink=True); continue
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
         if n > 5000: BODY_OBJ = o
-    add_rig(name, BODY_OBJ, root)
+    bolitas(name, BODY_OBJ, root)
     if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.7))
     else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.7))
     return root
