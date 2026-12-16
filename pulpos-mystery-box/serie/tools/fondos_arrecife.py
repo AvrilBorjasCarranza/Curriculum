@@ -241,7 +241,7 @@ def boca(octo_name, forma='abierta'):
     y dejan una rendija en el centro, curvados hacia arriba, rectos o hacia abajo. Grosor del labio siempre igual."""
     cu = bpy.data.objects[octo_name + '_boca']; rx, rz, th = cu['rx'], cu['rz'], cu['th']
     t = th * 1.25; rendija = 0.016; sep = 2 * t + rendija   # distancia entre el labio de arriba y el de abajo
-    w = rx * 0.92; c = 0.04                                 # ancho y curvatura
+    w = rx * 1.08; c = 0.04                                 # ancho y curvatura
     P = {'abierta': [(-rx, 0), (0, rz), (rx, 0), (0, -rz)],
          'o': [(-rx * 0.7, 0), (0, rz * 0.8), (rx * 0.7, 0), (0, -rz * 0.8)],
          'sonrisa': [(-w, c), (0, -c + sep / 2), (w, c), (0, -c - sep / 2)],
