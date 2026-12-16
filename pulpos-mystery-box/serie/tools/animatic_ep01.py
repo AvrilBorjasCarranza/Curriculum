@@ -111,8 +111,9 @@ def k_hacia(name, world_deg):
     return min(range(8), key=lambda k: abs((TENT_ANG[k] + 180 + FACE[name] - world_deg + 180) % 360 - 180))
 def mano(name, world_deg, **kw): k = k_hacia(name, world_deg); tentaculo(name, k, **kw); return k
 def punta(name, k):
-    """Centro de la bolita del tentáculo k en el mundo (los tentáculos son bolitas que se mueven enteras)."""
-    bpy.context.view_layer.update(); return bpy.data.objects[f'{name}_T{k}'].matrix_world.translation.copy()
+    """Centro de la metaball del tentáculo k en el mundo."""
+    bpy.context.view_layer.update(); o = bpy.data.objects[name + '_mb']
+    return o.matrix_world @ Vector(o.data.elements[k + 1].co)
 
 def parpadeo(i, starts):
     BL = [1.0, 0.4, 0.08, 0.08, 0.5, 1.0]        # a 15 fps

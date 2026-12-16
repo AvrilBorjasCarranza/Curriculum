@@ -216,42 +216,39 @@ def add_rig(name, body, root):
     return ao
 
 
-LOBE_R, LOBE_Z, LOBE_RAD = 0.97, 0.37, 0.40   # bolitas de los tentáculos (medidas sobre el modelo ya acortado)
+# Cuerpo en METABALLS (como se modela el pulpo): una metaball grande = cuerpo, 8 pequeñas = tentáculos.
+# Medidas ajustadas al modelo de Avril (con los tentáculos de la serie): error < 0,05 en todo el perfil.
+MB_CUERPO = dict(z=1.12, r=2.0)
+MB_TENT = dict(R=0.92, z=0.34, r=0.6)
 
 
-def bolitas(name, body, root):
-    """REGLA: cada tentáculo es una bolita redonda SEPARADA del cuerpo que se mueve entera (nunca se dobla ni se estira).
-    Se quitan del cuerpo las bolitas del modelo, se pone en su lugar una esfera del mismo tamaño y un núcleo redondo
-    por dentro para que, al levantar una bolita, debajo se vea cuerpo y no un hueco."""
-    import bmesh
-    C = [Vector((LOBE_R * math.cos(math.radians(a)), LOBE_R * math.sin(math.radians(a)), LOBE_Z)) for a in TENT_ANG]
-    bm = bmesh.new(); bm.from_mesh(body.data)
-    quitar = [v for v in bm.verts if v.co.z < 0.72]     # toda la parte de abajo del modelo (las bolitas y sus uniones)
-    bmesh.ops.delete(bm, geom=quitar, context='VERTS'); bm.to_mesh(body.data); bm.free()
-    m = body.data.materials[0]
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0, location=(0, 0, 0))
-    nucleo = bpy.context.object; nucleo.name = name + '_nucleo'; nucleo.scale = (1.17, 1.17, 0.62)
-    nucleo.location = (0, 0, 0.78)   # tapa el borde del corte (radio 1,16 a z 0,72)
-    nucleo.data.materials.append(m); smooth(nucleo); nucleo.parent = root
-    for k, c in enumerate(C):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=LOBE_RAD, location=(0, 0, 0))
-        t = bpy.context.object; t.name = f'{name}_T{k}'; t.data.materials.append(m); smooth(t)
-        t.parent = root; t.location = c; t['base'] = tuple(c)
+def cuerpo_metaball(name, body, root):
+    """REGLA: los tentáculos son metaballs pequeñas que solo se MUEVEN (nunca se doblan ni se estiran); al moverlas
+    siguen redondas y se funden solas con la metaball del cuerpo. Sustituye la malla del cuerpo del STL."""
+    m = body.data.materials[0]; bpy.data.objects.remove(body, do_unlink=True)
+    d = bpy.data.metaballs.new(name + '_mb'); d.resolution = 0.06; d.render_resolution = 0.025; d.threshold = 0.6
+    o = link(bpy.data.objects.new(name + '_mb', d)); o.parent = root; d.materials.append(m)
+    e = d.elements.new(); e.co = (0, 0, MB_CUERPO['z']); e.radius = MB_CUERPO['r']; e.stiffness = 2.0
+    for k, a in enumerate(TENT_ANG):
+        e = d.elements.new(); e.radius = MB_TENT['r']; e.stiffness = 2.0
+        e.co = (MB_TENT['R'] * math.cos(math.radians(a)), MB_TENT['R'] * math.sin(math.radians(a)), MB_TENT['z'])
+    o['base'] = [tuple(el.co) for el in d.elements]
+    return o
 
 
 def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
-    """Mueve una bolita de tentáculo ENTERA (traslación, sin deformarla).
+    """Mueve la metaball del tentáculo k ENTERA (solo traslación).
     lift = cuánto sube (grados, 90 ≈ 0,55 de altura y un poco hacia fuera; negativo = baja un poco, solo en el aire),
     side = desplazamiento alrededor del cuerpo (grados). curl y stretch se ignoran (regla de la serie)."""
-    t = bpy.data.objects[f'{octo_name}_T{k}']; ang = math.radians(TENT_ANG[k])
+    o = bpy.data.objects[octo_name + '_mb']; el = o.data.elements[k + 1]; ang = math.radians(TENT_ANG[k])
     u = math.sin(math.radians(max(-30.0, min(110.0, lift))))
     out = Vector((math.cos(ang), math.sin(ang), 0)); tan = Vector((-math.sin(ang), math.cos(ang), 0))
-    t.location = Vector(t['base']) + Vector((0, 0, 0.55 * u)) + out * (0.12 * abs(u)) + tan * (0.9 * math.radians(side))
+    el.co = Vector(o['base'][k + 1]) + Vector((0, 0, 0.55 * u)) + out * (0.12 * abs(u)) + tan * (0.9 * math.radians(side))
 
 
 def tentaculos_reset(octo_name):
-    for k in range(8):
-        t = bpy.data.objects[f'{octo_name}_T{k}']; t.location = Vector(t['base'])
+    o = bpy.data.objects[octo_name + '_mb']
+    for el, c in zip(o.data.elements, o['base']): el.co = c
 
 
 def boca(octo_name, forma='abierta'):
@@ -310,7 +307,7 @@ def octopus(name, x, body, lip, angry=False, rot=0.0):
             bpy.data.objects.remove(o, do_unlink=True); continue
         o.data.materials.clear(); o.data.materials.append(m); smooth(o); o.parent = root
         if n > 5000: BODY_OBJ = o
-    bolitas(name, BODY_OBJ, root)
+    cuerpo_metaball(name, BODY_OBJ, root)
     if angry: mouth(name, root, (0.005, 1.215, 1.155), 0.135, 0.075, 0.06, mat(name + 'labio', lip, 0.7))
     else: mouth(name, root, (0.005, 1.165, 1.155), 0.13, 0.13, 0.058, mat(name + 'labio', lip, 0.7))
     return root
