@@ -1,4 +1,4 @@
-"""Práctica 2: el pulpo morado camina (fondo 5, 1080x1920 escalado desde 50 %, 30 fps, 4 s).
+"""Práctica 2: el pulpo morado camina (fondo 5, BAJA CALIDAD de práctica: 30 %, 8 muestras, 30 fps, 4 s).
 Paso corto y tierno: el cuerpo rebota (aplasta al apoyar, se estira un poco arriba), se balancea de lado a lado y se
 inclina hacia delante. Los tentáculos se levantan por turnos en dos grupos alternos, SIN estirarse ni deformarse
 (regla: su base siempre redonda; solo un giro pequeño). Al llegar se gira a cámara, se asienta y parpadea.
@@ -12,7 +12,7 @@ __file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fondos_arre
 sys.argv = ['blender', '--', OUTD, '5', '--no-render']
 exec(compile(open(__file__).read(), __file__, 'exec'))
 
-sc.render.resolution_percentage = 50; sc.cycles.samples = 24; sc.render.use_persistent_data = True
+sc.render.resolution_percentage = 30; sc.cycles.samples = 8; sc.render.use_compositing = True; sc.render.use_persistent_data = True
 MO, RO = bpy.data.objects['morado'], bpy.data.objects['rojo']
 for o in [RO] + list(RO.children_recursive): o.hide_render = True      # práctica solo con el morado
 bpy.data.objects['piedrecita'].hide_render = True
