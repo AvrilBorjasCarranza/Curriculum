@@ -1,8 +1,8 @@
 """Práctica 3: el morado pasa de cara neutra a enojado (fondo 5, BAJA CALIDAD de práctica, 30 fps).
-0) plano medio con la cara neutra y corte al primer plano (la cámara cambia ANTES que el rostro); 1) lo nota: entrecierra los ojos y aprieta la boca; 2) toma aire: se estira y abre los tentáculos (sin estirarlos);
-3) cambia: ojos rasgados (girados hacia dentro y aplastados por arriba), boca a la ovalada del rojo moviendo solo los
-puntos de la curva, todo el cuerpo cambia a la vez, en degradado suave, hasta el rojo calibrado y el 💢 sale con pop;
-4) se asienta con un pequeño «hmph» de lado a lado. Sin cejas.
+Orden: primero la cara, después el color. 1) lo nota: entrecierra los ojos y aprieta la boca; 2) toma aire: se estira y abre los tentáculos (sin estirarlos);
+3) cambia la cara: parpadea hacia los ojos rasgados del rojo y la boca pasa a la ovalada del rojo moviendo solo los
+puntos de la curva; 4) después el color: todo el cuerpo a la vez, en degradado suave, hasta el rojo calibrado, y el 💢 sale con pop;
+5) se asienta con un pequeño «hmph» de lado a lado. Sin cejas.
 Uso: blender -b -P practica_enojo.py -- <dir_frames> [--frames 0,30,60]
 """
 import bpy, json, math, os, sys
@@ -39,8 +39,7 @@ c = link(bpy.data.objects.new('cam_enojo', bpy.data.cameras.new('cam_enojo')))
 c.data.lens = 55; c.data.sensor_fit = 'VERTICAL'; c.data.sensor_height = 36
 c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 4; c.data.dof.focus_object = MO
 c.location = (-1.35, -7.2, 1.55); c.rotation_euler = (Vector((-1.5, 0, 1.0)) - c.location).to_track_quat('-Z', 'Y').to_euler()
-CERCA = c
-LEJOS = CAMS['morado']   # cámara clave del morado (plano medio)
+sc.camera = c
 
 EYES = [o for o in MO.children if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'ojo']
 # ojos rasgados: no se puede transformar un ojo redondo en el del rojo (mallas distintas), así que el morado
@@ -66,21 +65,23 @@ def mix(a, b, t): return a + (b - a) * t
 def seg(f, a, b): return ease((f - a) / (b - a))
 def lerp_pts(A, B, t): return [(mix(p[0], q[0], t), mix(p[1], q[1], t)) for p, q in zip(A, B)]
 
-# primero cambia la cámara (corte al primer plano con la cara aún neutra) y después cambia el rostro
-CORTE = 18
-HOLD0, NOTA, AIRE, CAMBIO, ASIENTA, DUR = 26, 38, 48, 62, 76, 98
-SW = 56   # fotograma en que se cambian los ojos (cerrados)
+# ORDEN: primero cambia la cara (ojos y boca) con el cuerpo aún morado, y DESPUÉS cambia el color; el 💢 sale al final
+HOLD0, NOTA, AIRE, CARA = 12, 22, 30, 42      # neutro → lo nota → toma aire → cara enojada
+SW = 36                                       # fotograma en que se cambian los ojos (cerrados)
+COLOR0, COLOR1 = 46, 62                       # todo el cuerpo de morado a rojo a la vez
+ASIENTA, DUR = 76, 92
 
 def estado(f):
-    n = seg(f, HOLD0, NOTA); a = seg(f, NOTA, AIRE); cb = seg(f, AIRE, CAMBIO); s = seg(f, CAMBIO, ASIENTA)
-    sq = 1 + 0.045 * a * (1 - cb) - 0.04 * math.sin(math.pi * s)          # se estira al tomar aire, aplasta al asentarse
-    pop = 0.0 if f < CAMBIO - 4 else min(1.0, (f - (CAMBIO - 4)) / 5)        # 💢: 0 → 1,15 → 1
-    pop = 1.15 * ease(pop) if f < CAMBIO + 1 else mix(1.15, 1.0, seg(f, CAMBIO + 1, CAMBIO + 5))
-    sh = math.sin((f - CAMBIO) / 14 * 2 * math.pi * 2) * 3 * (1 - s) if CAMBIO <= f < ASIENTA else 0
-    return dict(sq=sq, roll=sh, lift=10 * a * (1 - 0.6 * cb), ojoP=0.0 if f >= SW else mix(1, 0.88, n) * (1 - 0.92 * seg(f, SW - 4, SW)),
+    n = seg(f, HOLD0, NOTA); a = seg(f, NOTA, AIRE); cb = seg(f, AIRE, CARA); col = seg(f, COLOR0, COLOR1)
+    s = seg(f, COLOR1, ASIENTA)
+    sq = 1 + 0.045 * a * (1 - col) - 0.04 * math.sin(math.pi * s)       # se estira al tomar aire, aplasta al asentarse
+    P0 = COLOR1 - 4                                                     # 💢: 0 → 1,15 → 1 cuando ya casi es rojo
+    pop = 0.0 if f < P0 else (1.15 * ease((f - P0) / 5) if f < P0 + 5 else mix(1.15, 1.0, seg(f, P0 + 5, P0 + 9)))
+    sh = math.sin((f - COLOR1) / 14 * 2 * math.pi * 2) * 3 * (1 - s) if COLOR1 <= f < ASIENTA else 0
+    return dict(sq=sq, roll=sh, lift=10 * a * (1 - 0.6 * col),
+                ojoP=0.0 if f >= SW else mix(1, 0.88, n) * (1 - 0.92 * seg(f, SW - 4, SW)),
                 ojoR=0.0 if f < SW else mix(0.08, 1.0, seg(f, SW, SW + 5)),
-                boca_t=cb, boca_n=n, color=seg(f, AIRE - 2, CAMBIO + 2),
-                lip=seg(f, AIRE + 4, CAMBIO + 2), pop=pop, cam=0 if f < CORTE else 1)
+                boca_t=cb, boca_n=n, color=col, lip=col, pop=pop)
 
 def aplicar(e):
     MO.scale = (S0.x / math.sqrt(e['sq']), S0.y / math.sqrt(e['sq']), S0.z * e['sq'])
@@ -94,7 +95,6 @@ def aplicar(e):
     CUERPO.default_value = tuple(C0.lerp(C1, e['color']))
     LIP.default_value = tuple(LIP0.lerp(LIP1, e['lip']))
     sym.scale = (e['pop'],) * 3
-    sc.camera = CERCA if e['cam'] else LEJOS
 
 os.makedirs(OUTD, exist_ok=True)
 timeline, unicos = [], {}
