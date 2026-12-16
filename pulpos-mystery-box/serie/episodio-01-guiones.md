@@ -12,6 +12,7 @@
 - **Boca: siempre dos labios con una pequeña abertura en medio** (como los modelos originales), mismo grosor en todo el contorno (labios carnosos: 1,25 × el grosor del anillo del modelo); formas: abierta, o, sonrisa, seria, triste (`boca()` en `fondos_arrecife.py`). Muestra: `serie/practicas/bocas_formas.png`.
 - **Parpadean** (cierre rápido de 3 fotogramas, 2 cerrado, apertura de 4; el párpado baja desde arriba) y **el morado casi siempre lleva la boca cerrada**; la abre solo en momentos concretos (reír, sorpresa).
 - **Las emociones se descubren.** Un pulpo no muestra una emoción (p. ej. sonreír) hasta que la ha descubierto en la historia; por defecto la boca es neutra (`seria`). La sonrisa solo aparece cuando el guion lo pide.
+- **Cambio de emoción del morado:** el color de TODO el cuerpo cambia a la vez en un degradado suave (nunca una ola de arriba abajo ni de abajo arriba). Los ojos «parpadean hacia la emoción»: cierra los suyos y abre los del modelo de esa emoción (p. ej. los rasgados del rojo). Práctica: `serie/practicas/enojo_morado.mp4`.
 - La piedrecita del guion 3 es **gris**.
 - Antes de hacer un vídeo completo se practican animaciones sueltas (`serie/tools/practica_*.py`).
 - **Tentáculos solo un poco más cortos** que en el llavero (−5 % de alto, −3 % de ancho), siempre hacia fuera y nunca metidos bajo el cuerpo, para poder cruzarlos y moverlos. Se hace en el script; el modelo no se toca.
