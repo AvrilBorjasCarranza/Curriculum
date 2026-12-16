@@ -9,7 +9,7 @@ __file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fondos_arre
 sys.argv = ['blender', '--', OUTD, '5', '--no-render', '--cam=morado']
 exec(compile(open(__file__).read(), __file__, 'exec'))
 sc.cycles.samples = 48; sc.render.resolution_percentage = 100
-boca('morado', 'sonrisa')          # el morado con la boca cerrada
+boca('morado', 'seria')            # neutra: aún no descubre la alegría
 BLINK = [1.0, 0.55, 0.15, 0.08, 0.08, 0.3, 0.6, 0.85, 1.0]
 DUR = 120                           # 4 s; parpadeo simple en el 1 s y doble al final (2,8 s y 3,1 s)
 timeline = [1.0] * DUR

@@ -16,7 +16,7 @@ sc.render.resolution_percentage = 30; sc.cycles.samples = 8; sc.render.use_compo
 MO, RO = bpy.data.objects['morado'], bpy.data.objects['rojo']
 for o in [RO] + list(RO.children_recursive): o.hide_render = True      # práctica solo con el morado
 bpy.data.objects['piedrecita'].hide_render = True
-boca('morado', 'sonrisa')
+boca('morado', 'seria')            # neutra: aún no descubre la alegría
 L0, S0 = MO.location.copy(), MO.scale.copy()
 
 # cámara: a la altura de los ojos, de frente, fija (estilo serie); el morado entra por la izquierda
