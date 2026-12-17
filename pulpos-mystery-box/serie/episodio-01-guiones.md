@@ -77,3 +77,9 @@
 - Blender, 1080×1920, 30 fps, Workbench en gris (sin materiales ni iluminación final), solo para revisar cámara, ritmo y poses.
 - Modelos: pulpo normal (`OctoSmoot.stl`, sin anilla) y pulpo enojado (pendiente de que Avril lo suba; de momento, ojos del normal recortados en diagonal).
 - Fondo: pendiente de elegir entre las 4 fotos de `serie/fondos/` (script `serie/tools/fondos_arrecife.py`).
+
+## Cabecera de la serie (intro)
+- Letras 3D «OctoMood» sobre **fondo blanco**: «Octo» coral `#CD575B`, «Mood» azul `#8DD0F7`, relieve blanco detrás (Modak, sin solapes: `fuentes/Modak.ttf`).
+- Debajo, más pequeño, número y nombre del episodio en azul `#1F5F93` (Bagel Fat One). Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`.
+- Script: `tools/intro_titulo.py -- <dir> --episodio "Épisode 1" --nombre "Le petit caillou"`. ≈ 4,5 s.
+- `tools/intro_cabecera.py`: primer intento con los pulpos (descartado por ahora; sirve de práctica de expresividad: anticipación, muelle, ojos que miran).
