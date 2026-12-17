@@ -242,7 +242,7 @@ MANO_MAX = -18.0         # elevación máxima (grados) del centro de la bolita r
                          # la parte de arriba de la bolita llega como mucho a la altura de la boca
 DELANTEROS = (1, 2)      # tentáculos de delante: para cruzar los brazos
 COSTADOS = (0, 3)        # tentáculos de los costados: para saludar o mover los brazos hacia los lados
-TOPE_SALUDO = 22.0       # al saludar el brazo sube más (excepción a MANO_MAX), siempre por el costado, lejos de la cara
+TOPE_SALUDO = 12.0       # al saludar el brazo sube más (excepción a MANO_MAX), siempre por el costado, lejos de la cara
 CARA_LIBRE = 52.0        # grados a cada lado de la cara (+Y) donde no puede subir una bolita (ojos y boca)
 
 

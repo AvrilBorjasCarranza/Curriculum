@@ -39,7 +39,7 @@ def estado(f):
     w = math.sin((f - SUBE1) / (BAJA0 - SUBE1) * 3 * 2 * math.pi) if SUBE1 <= f < BAJA0 else 0.0   # 3 vaivenes
     a = BLINK[f - BLINK_AT] if BLINK_AT <= f < BLINK_AT + len(BLINK) else 1.0
     # vaivén SOLO horizontal: la altura del brazo no cambia mientras saluda, solo va de lado a lado
-    return dict(lift=90 * up, side=18 * w * up, roll=-6 * up, gira=12 * up, ojo=a)
+    return dict(lift=90 * up, side=10 * w * up, roll=-6 * up, gira=12 * up, ojo=a)
 
 def aplicar(e):
     tentaculos_reset('morado'); tentaculo('morado', K, lift=e['lift'], side=e['side'], tope=TOPE_SALUDO)
