@@ -10,6 +10,7 @@ from mathutils import Vector
 ARGV = sys.argv[sys.argv.index('--') + 1:]; OUTD = ARGV[0]
 ONLY = [int(x) for x in ARGV[ARGV.index('--frames') + 1].split(',')] if '--frames' in ARGV else None
 PLANO = int(ARGV[ARGV.index('--plano') + 1]) if '--plano' in ARGV else None
+SIN_FONDO = '--sin-fondo' in ARGV   # solo personajes, accesorios y el suelo (para revisar la animación más rápido)
 __file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fondos_arrecife.py')
 sys.argv = ['blender', '--', OUTD, '5', '--no-render']
 exec(compile(open(__file__).read(), __file__, 'exec'))
@@ -90,13 +91,19 @@ HUELLAS = []
 for i in range(16):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.16, depth=0.01, location=(0, 0, 0)); h = bpy.context.object
     h.name = f'huella{i}'; h.data.materials.append(huella_m); HUELLAS.append(h)
-PROPS = [EXCL, BULB] + ALEGRIA + POP + HUELLAS
+PROPS = [EXCL, BULB, FIL] + ALEGRIA + POP + HUELLAS      # FIL: la luz de la bombilla también se esconde
+if SIN_FONDO:
+    keep = {o.name for o in [MO, RO, PIEDRA] + PROPS} | {o.name for x in (MO, RO) for o in x.children_recursive}
+    for o in bpy.data.objects:
+        if o.type in ('MESH', 'CURVE', 'META', 'FONT') and o.name not in keep and o.name != 'arena': o.hide_render = True
 def show(p, loc, s=1.0): p.hide_render = False; p.location = loc; p.scale = (s, s, s)
 
 # ---------------------------------------------------------------- pose y cámaras
 def reset():
     for o in (MO, RO, PIEDRA): o.location, o.rotation_euler, o.scale = (v.copy() for v in HOME[o.name])
     for p in PROPS: p.hide_render = True
+    FIL.hide_render = True
+    PIEDRA.hide_render = True   # la piedrecita solo sale cuando la historia la enseña
     for n in ('morado', 'rojo'): tentaculos_reset(n); FACE[n] = 0.0
     enojo_mo(0, 0); abrir(OJOS_P, 1.0); abrir(OJOS_R, 1.0); boca('rojo', 'abierta')
 
@@ -168,7 +175,8 @@ def _(i):
     if i < 30: andar('morado', i, -3.4, -0.9, 0, 0, 30, 60)
     else:
         pose(MO, dx=-0.9, face=mix(60, 30, seg(i, 30, 36)))
-        mano('morado', 30, lift=70 + 25 * math.sin((i - 30) * 0.9), curl=30)   # saluda
+        w = math.sin((i - 30) / 15 * 3 * math.pi)                       # saluda: costado, de arriba abajo, suave
+        tentaculo('morado', COSTADOS[1], lift=90 - 18 * (0.5 + 0.5 * w), tope=TOPE_SALUDO)
     abrir(OJOS_P, parpadeo(i, [33]))
     salto_cojo('rojo', i + 45, face=-10, extra_tilt=8); cam_dos()
 
@@ -220,8 +228,8 @@ def _(i):
 @plano(2, 'Detalle: el rojo tiene una piedrecita pegada bajo un tentáculo')
 def _(i):
     pose(MO, dx=-6); pose(RO, face=-10, squash=1 + 0.03 * math.sin(i * 0.8))
-    k = mano('rojo', 225, lift=18 + 4 * math.sin(i * 0.8))
-    tip = punta('rojo', k); PIEDRA.location = tip + Vector((0, 0, -0.17))
+    k = mano('rojo', 225, lift=60 + 6 * math.sin(i * 0.8))
+    tip = punta('rojo', k); PIEDRA.location = tip + Vector((0, 0, -BOLA_R - 0.06)); PIEDRA.hide_render = False
     cam_detalle(tuple(PIEDRA.location), tuple(PIEDRA.location + Vector((-1.7, -1.7, 0.3))), lens=60)
 
 @plano(3, 'Lo entiende. Respira hondo y vuelve a ser morado')
@@ -235,24 +243,25 @@ def _(i):
 @plano(3, 'Se acerca despacio al rojo, que mira hacia abajo')
 def _(i):
     andar('morado', i, -0.9, -0.35, 0, -1.0, 40, 50, per=7)
-    pose(RO, face=-20, tilt=(8, 0)); mano('rojo', 225, lift=18); ojos('rojo', parpadeo(i, [20]))
+    pose(RO, face=-20, tilt=(8, 0)); mano('rojo', 225, lift=60); ojos('rojo', parpadeo(i, [20]))
     cam_dos(push=2.0 * i / 45)
 
 @plano(3, 'Detalle: solo entra el tentáculo del morado y saca la piedrecita. Pop')
 def _(i):
-    pose(RO, face=-10); kr = mano('rojo', 225, lift=18)
-    stuck = punta('rojo', kr) + Vector((0, 0, -0.17))
+    pose(RO, face=-10); kr = mano('rojo', 225, lift=60)
+    stuck = punta('rojo', kr) + Vector((0, 0, -BOLA_R - 0.06)); PIEDRA.hide_render = False
     # el morado se coloca para que la punta de un tentáculo llegue a la piedra SIN estirarlo
     d = Vector((math.cos(math.radians(225)), math.sin(math.radians(225)), 0))
     lejos = mix(0.45, 0.0, seg(i, 0, 14)) + mix(0, 0.35, seg(i, 22, 32))
     pose(MO, dx=0, face=40)
-    k = mano('morado', 45, lift=-4, curl=mix(-4, 30, seg(i, 14, 22)))
-    tip = punta('morado', k); target = stuck + d * lejos
+    k = mano('morado', 45, lift=20 + 15 * seg(i, 14, 22))          # la bolita se acerca entera, sin estirarse
+    tip = punta('morado', k); target = stuck + d * (BOLA_R + 0.1 + lejos)
     MO.location += Vector((target.x - tip.x, target.y - tip.y, 0))
     if i < 22: PIEDRA.location = stuck
     else:
         tip = punta('morado', k); fall = seg(i, 30, 38)
-        PIEDRA.location = Vector((tip.x - 0.1 * fall, tip.y - 0.25 * fall, mix(tip.z - 0.1, 0.07, fall)))
+        held = tip - d * (BOLA_R + 0.08)                                 # la piedra va pegada a la bolita
+        PIEDRA.location = Vector((held.x - 0.1 * fall, held.y - 0.25 * fall, mix(held.z, 0.07, fall)))
         if 30 <= i < 42:
             for j, b in enumerate(POP): show(b, PIEDRA.location + Vector((0.05 * j, -0.05, 0.12 + 0.09 * j + 0.02 * (i - 30))))
     # cámara perpendicular a la línea morado-piedra (el cuerpo del morado queda fuera; solo entra su tentáculo)
@@ -262,6 +271,7 @@ def _(i):
 @plano(4, 'El rojo sigue enojado pero deja de saltar; le da un toquecito: su «gracias». El morado sonríe')
 def _(i):
     pose(MO, dx=-0.35, dy=-1.0, face=40); abrir(OJOS_P, parpadeo(i, [12, 44]))
+    PIEDRA.hide_render = False; PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.55, 0))   # la que sacó, en la arena
     boca_mo('seria', 'sonrisa', seg(i, 34, 40))
     pose(RO, face=mix(-10, -45, seg(i, 6, 14))); ojos('rojo', parpadeo(i, [4]))
     tap = math.sin(math.pi * seg(i, 18, 30))
