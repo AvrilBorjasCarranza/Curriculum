@@ -14,7 +14,7 @@ SIN_FONDO = '--sin-fondo' in ARGV   # solo personajes, accesorios y el suelo (pa
 __file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fondos_arrecife.py')
 sys.argv = ['blender', '--', OUTD, '5', '--no-render']
 exec(compile(open(__file__).read(), __file__, 'exec'))
-sc.render.resolution_percentage = 25; sc.cycles.samples = 6; sc.render.use_persistent_data = True
+sc.render.resolution_percentage = 18; sc.cycles.samples = 3; sc.cycles.max_bounces = 4; sc.render.use_persistent_data = True
 
 FPS = 15
 MO, RO = bpy.data.objects['morado'], bpy.data.objects['rojo']
