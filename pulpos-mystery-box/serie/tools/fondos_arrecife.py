@@ -238,14 +238,16 @@ def cuerpo_metaball(name, body, root):
 
 CABEZA_R = 1.16          # radio visible de la cabeza (metaball grande)
 BOLA_R = 0.40            # radio visible de la bolita de un tentáculo
-MANO_MAX = 0.0           # elevación máxima (grados) del centro de la bolita respecto al centro de la cabeza:
-                         # 0 = a media altura del cuerpo, nunca por encima de los «hombros»
+MANO_MAX = -18.0         # elevación máxima (grados) del centro de la bolita respecto al centro de la cabeza:
+                         # la parte de arriba de la bolita llega como mucho a la altura de la boca
+DELANTEROS = (1, 2)      # tentáculos de delante: para cruzar los brazos
+COSTADOS = (0, 3)        # tentáculos de los costados: para saludar o mover los brazos hacia los lados
 CARA_LIBRE = 52.0        # grados a cada lado de la cara (+Y) donde no puede subir una bolita (ojos y boca)
 
 
 def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
     """Mueve la metaball del tentáculo k ENTERA (solo traslación; nunca se dobla ni se estira).
-    lift > 0: sube por el lado del cuerpo girando alrededor de la cabeza; 90 = el máximo, a la mitad del cuerpo.
+    lift > 0: sube por el lado del cuerpo girando alrededor de la cabeza; 90 = el máximo (la bolita llega a la boca).
     Al subir mantiene la misma distancia al centro que en reposo (un poco más de la mitad de la bolita fuera del
     cuerpo: lo que está fuera siempre queda fuera) y se aparta de la cara para no tapar ojos ni boca. lift < 0: baja un poco (solo en el aire). side = desplazamiento alrededor del cuerpo (grados).
     curl y stretch se ignoran (regla de la serie)."""
