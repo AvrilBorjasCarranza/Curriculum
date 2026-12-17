@@ -79,8 +79,9 @@
 - Fondo: pendiente de elegir entre las 4 fotos de `serie/fondos/` (script `serie/tools/fondos_arrecife.py`).
 
 ## Cabecera de la serie (intro)
-- Letras 3D «OctoMood» sobre **fondo blanco**: «Octo» coral `#CD575B`, «Mood» azul `#8DD0F7`, relieve blanco detrás (Modak, sin solapes: `fuentes/Modak.ttf`).
-- Letras **redondas** (bisel grande, sin encoger el contorno: con offset negativo se rompen la «t», la «M» y la «d»).
-- Debajo, más pequeño, número y nombre del episodio en **amarillo de la paleta `#FEF3C9` con borde azul profundo `#2A6FAE`** (Bagel Fat One). Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`.
-- Script: `tools/intro_titulo.py -- <dir> --episodio "Épisode 1" --nombre "Le petit caillou"`. ≈ 4,5 s.
-- `tools/intro_cabecera.py`: primer intento con los pulpos (descartado por ahora; sirve de práctica de expresividad: anticipación, muelle, ojos que miran).
+- **Letras burbuja** como las impresas de las fotos de referencia: cada letra se INFLA como una almohada desde su contorno (altura según la distancia al borde), gordita, mate, con los huecos de la «o» y la «d» visibles y espacio entre letras. Fuente Bagel Fat One (sin solapes: `fuentes/BagelFatOne.ttf`). Modak descartada: tapa los huecos.
+- «Octo» coral `#CD575B`, «Mood» azul `#8DD0F7`, con **borde blanco** detrás. **Fondo pastel lavanda `#DCD3F5`** (contrasta con los dos colores y con el blanco).
+- Debajo, más pequeño, número y nombre del episodio: letras burbuja **azul profundo `#2A6FAE` con borde amarillo `#FEF3C9`**.
+- Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`. ≈ 4,5 s.
+- Script: `tools/intro_titulo.py -- <dir> --episodio "Épisode 1" --nombre "Le petit caillou"`.
+- `tools/intro_cabecera.py`: primer intento con los pulpos (descartado por ahora; práctica de expresividad).

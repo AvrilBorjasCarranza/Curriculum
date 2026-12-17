@@ -1,5 +1,5 @@
-"""Cabecera de la serie: «OctoMood» en letras 3D sobre fondo BLANCO y, debajo y más pequeño, el número y nombre del episodio.
-Colores de la marca: «Octo» coral #CD575B, «Mood» azul #8DD0F7, relieve blanco (Modak). Subtítulo azul #1F5F93 (Bagel Fat One).
+"""Cabecera de la serie: «OctoMood» en LETRAS BURBUJA 3D (infladas como almohadas, como las impresas) sobre fondo pastel lavanda y, debajo y más pequeño, el número y nombre del episodio.
+Colores de la marca: «Octo» coral #CD575B, «Mood» azul #8DD0F7, borde blanco, Bagel Fat One. Subtítulo azul profundo #2A6FAE con borde amarillo #FEF3C9. Fondo lavanda #DCD3F5.
 Las letras salen una a una con un «pop» de burbuja (crecen, se pasan un poco y se asientan) y unas burbujitas azules
 estallan alrededor. Después baja el subtítulo. ≈ 4,5 s a 24 fps, vertical 1080x1920.
 Uso: blender -b -P intro_titulo.py -- <dir_frames> [--episodio "Épisode 1"] [--nombre "Le petit caillou"] [--frames 0,40] [--calidad baja|alta]
@@ -32,6 +32,8 @@ nt.links.new(mx.outputs[0], nt.nodes['World Output'].inputs['Surface'])
 def hexcol(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c) + (1,)
+BEIGE = '#DCD3F5'                                              # fondo pastel lavanda: contrasta con coral, azul y el borde blanco
+bg.inputs['Color'].default_value = hexcol(BEIGE); cam_bg.inputs['Color'].default_value = hexcol(BEIGE)
 def mat(name, h, rough=0.45):
     m = bpy.data.materials.new(name); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']
     p.inputs['Base Color'].default_value = hexcol(h); p.inputs['Roughness'].default_value = rough; return m
@@ -48,15 +50,119 @@ def luz(name, kind, loc, energy, size=4.0):
 luz('key', 'AREA', (-4, -8, 6), 500, 6); luz('fill', 'AREA', (5, -7, 1), 150, 6); luz('top', 'AREA', (0, -2, 8), 150, 5)
 
 # ---------------------------------------------------------------- letras
-def texto(body, font, size, extrude, offset=0.0, bevel=0.02):
+def texto(body, font, size, extrude, offset=0.0, bevel=0.02, espacio=1.0):
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = body; cu.font = bpy.data.fonts.load(font, check_existing=True)
     cu.size = size; cu.extrude = extrude; cu.offset = offset; cu.bevel_depth = bevel; cu.bevel_resolution = 6
-    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = espacio
     o = link(bpy.data.objects.new(body, cu)); o.rotation_euler = (math.radians(90), 0, 0); return o
+import numpy as np
+from mathutils.geometry import delaunay_2d_cdt
+def inflada(body, font, size, gordo, alto, m, espacio=1.0, detras=0.45, paso=0.045):
+    """LETRAS BURBUJA como las de las fotos de Avril: el contorno plano del texto se INFLA como una almohada.
+    La altura de cada punto depende de su distancia al borde (perfil redondo: vertical en el borde, plano arriba),
+    así no se tapan los huecos (la «o», la «d») ni salen grietas. gordo: engorda el contorno; alto: lo que abulta."""
+    o = texto(body, font, size, 0.0, offset=0.0, bevel=0.0, espacio=espacio); o.data.resolution_u = 8   # contorno limpio
+    bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.convert(target='MESH'); o.select_set(False)
+    me = o.data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.verts.index_update(); bm.verts.ensure_lookup_table()
+    bordes = [e for e in bm.edges if e.is_boundary]; bidx = sorted({v.index for e in bordes for v in e.verts})
+    remap = {vi: k for k, vi in enumerate(bidx)}
+    P = np.array([(bm.verts[i].co.x, bm.verts[i].co.y) for i in bidx]); E = [(remap[e.verts[0].index], remap[e.verts[1].index]) for e in bordes]
+    A = P[[a for a, b in E]]; B = P[[b for a, b in E]]; bm.free()
+    def dentro(Q):        # par-impar contra todos los contornos (los huecos quedan fuera)
+        c = np.zeros(len(Q), bool)
+        for a, b in zip(A, B):
+            cruza = ((a[1] > Q[:, 1]) != (b[1] > Q[:, 1]))
+            x = a[0] + (Q[:, 1] - a[1]) * (b[0] - a[0]) / ((b[1] - a[1]) + 1e-12)
+            c ^= cruza & (Q[:, 0] < x)
+        return c
+    def dist(Q):
+        d = np.full(len(Q), 1e9); AB = B - A; L2 = (AB ** 2).sum(1) + 1e-12
+        for k in range(0, len(A), 256):
+            a, ab, l2 = A[k:k + 256], AB[k:k + 256], L2[k:k + 256]
+            t = np.clip(((Q[:, None, :] - a[None]) * ab[None]).sum(2) / l2[None], 0, 1)
+            pr = a[None] + t[..., None] * ab[None]; d = np.minimum(d, np.sqrt(((Q[:, None, :] - pr) ** 2).sum(2)).min(1))
+        return d
+    if gordo > 0:          # ENGORDAR: nuevo contorno = la línea a distancia «gordo» por fuera (nunca se cruza)
+        c = 0.008; lo, hi = P.min(0) - gordo - 3 * c, P.max(0) + gordo + 3 * c
+        xs, ys = np.arange(lo[0], hi[0], c), np.arange(lo[1], hi[1], c); X, Y = np.meshgrid(xs, ys)
+        Q = np.stack([X.ravel(), Y.ravel()], 1); F = (np.where(dentro(Q), 1, -1) * dist(Q) + gordo).reshape(X.shape)  # > 0 dentro
+        pts, idx, segs = [], {}, []
+        def punto(i0, j0, i1, j1):        # cruce por la arista entre dos nodos de la rejilla (compartido entre celdas)
+            k = (min((i0, j0), (i1, j1)), max((i0, j0), (i1, j1)))
+            if k not in idx:
+                f0, f1 = F[i0, j0], F[i1, j1]; t = f0 / (f0 - f1)
+                idx[k] = len(pts); pts.append((xs[j0] + (xs[j1] - xs[j0]) * t, ys[i0] + (ys[i1] - ys[i0]) * t))
+            return idx[k]
+        for i in range(len(ys) - 1):
+            for j in range(len(xs) - 1):
+                esq = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; dentro_ = [F[a] > 0 for a in esq]
+                if all(dentro_) or not any(dentro_): continue
+                cruces = [punto(*esq[k], *esq[(k + 1) % 4]) for k in range(4) if dentro_[k] != dentro_[(k + 1) % 4]]
+                for k in range(0, len(cruces) - 1, 2): segs.append((cruces[k], cruces[k + 1]))
+        P = np.array(pts); E = segs; A = P[[a for a, b in E]]; B = P[[b for a, b in E]]
+    lo, hi = P.min(0), P.max(0)
+    gx, gy = np.meshgrid(np.arange(lo[0], hi[0], paso), np.arange(lo[1], hi[1], paso * 0.866))
+    gx[1::2] += paso / 2; G = np.stack([gx.ravel(), gy.ravel()], 1); G = G[dentro(G)]
+    dG = dist(G); G, dG = G[dG > paso * 0.45], dG[dG > paso * 0.45]
+    V = np.vstack([P, G]); D = np.concatenate([np.zeros(len(P)), dG])
+    R = np.percentile(dG, 97) if len(dG) else 0.1                       # medio grosor del trazo
+    h = alto * np.sqrt(np.clip(1 - (1 - np.clip(D / R, 0, 1)) ** 2, 0, 1))
+    extra = []
+    for vuelta in range(4):      # puntas estrechas: si un triángulo de dentro solo toca el borde, se añade su centro
+        Vin = np.vstack([V] + ([np.array(extra)] if extra else []))   # el contorno siempre primero (E apunta a él)
+        out = delaunay_2d_cdt([Vector(v) for v in Vin], E, [], 0, 1e-7)
+        VV = np.array([(v.x, v.y) for v in out[0]]); tris = [t for t in out[2] if len(t) == 3]
+        D = dist(VV); borde = D < 1e-5
+        cen = np.array([VV[list(t)].mean(0) for t in tris]); ok = dentro(cen); tris = [t for t, k in zip(tris, ok) if k]
+        planos = [VV[list(t)].mean(0) for t in tris if all(borde[list(t)])]
+        if not planos or vuelta == 3: break
+        extra += planos
+    V = VV
+    h = alto * np.sqrt(np.clip(1 - (1 - np.clip(D / R, 0, 1)) ** 2, 0, 1)); h[borde] = 0
+    n = len(V); verts = [(V[i, 0], V[i, 1], h[i]) for i in range(n)]; atras = {}
+    for i in range(n):
+        if not borde[i]: atras[i] = len(verts); verts.append((V[i, 0], V[i, 1], -detras * h[i]))
+    abajo = lambda i: atras.get(i, i)
+    faces = [tuple(t) for t in tris] + [tuple(abajo(i) for i in reversed(t)) for t in tris]
+    new = bpy.data.meshes.new(body); new.from_pydata(verts, [], faces); new.validate()
+    for p in new.polygons: p.use_smooth = True
+    o.data = new; new.materials.append(m); return o
+METRICAS = json.load(open(os.path.join(FUENTES, 'metricas.json')))   # avance y caja de cada letra (de la fuente)
+ESCALA = {}
+def escala(font):
+    """Blender dibuja las letras a otra escala que las unidades de la fuente: se mide con la «O»."""
+    if font not in ESCALA:
+        t = texto('O', font, 1.0, 0.0, bevel=0.0); bpy.context.view_layer.update(); M = METRICAS[os.path.basename(font)]['O']
+        ESCALA[font] = t.dimensions.x / (M[3] - M[1]); bpy.data.objects.remove(t)
+    return ESCALA[font]
+def ancho(body, font, size, espacio=1.0):
+    M = METRICAS[os.path.basename(font)]; return sum(M[c][0] for c in body) * size * espacio * escala(font)
+def palabra(body, font, size, capas, espacio=1.0):
+    """Infla CADA letra por separado (así los bordes gordos de dos letras vecinas no se pisan) y la coloca con las
+    medidas reales de la fuente. capas = [(gordo, alto, material, detras, paso, fondo_y), ...]: la primera es la cara,
+    las demás van detrás emparentadas (el borde). Devuelve las letras de delante, de izquierda a derecha."""
+    M = METRICAS[os.path.basename(font)]; x = -ancho(body, font, size, espacio) / 2; letras = []
+    for c in body:
+        adv, x0, y0, x1, y1 = [v * escala(font) for v in M[c]]
+        if c != ' ':
+            cen = Vector((x + (x0 + x1) / 2 * size, 0, (y0 + y1) / 2 * size))
+            objs = []
+            for (gordo, alto, m, detras, paso, fy) in capas:
+                o = inflada(c, font, size, gordo, alto, m, detras=detras, paso=paso)
+                bpy.context.view_layer.objects.active = o; o.select_set(True)
+                bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS'); o.select_set(False)
+                o.location = cen + Vector((0, fy, 0)); objs.append(o)
+            bpy.context.view_layer.update()
+            for b in objs[1:]: b.parent = objs[0]; b.matrix_parent_inverse = objs[0].matrix_world.inverted()
+            letras.append(objs[0])
+        x += adv * size * espacio
+    return letras
+
 def a_letras(o, m):
     """Convierte el texto en malla y separa cada letra (partes sueltas) con su origen en el centro."""
     bpy.context.view_layer.objects.active = o; o.select_set(True)
-    bpy.ops.object.convert(target='MESH'); o.data.materials.clear(); o.data.materials.append(m)
+    if o.type != 'MESH': bpy.ops.object.convert(target='MESH')
+    o.data.materials.clear(); o.data.materials.append(m)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='LOOSE')
     bpy.ops.object.mode_set(mode='OBJECT'); partes = list(bpy.context.selected_objects)
     bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
@@ -76,31 +182,28 @@ def a_letras(o, m):
             for p in bpy.context.selected_objects: p.select_set(False)
     return anclas
 
-MODAK = os.path.join(FUENTES, 'Modak.ttf'); BAGEL = os.path.join(FUENTES, 'BagelFatOne.ttf')
-CORAL, AZUL, BLANCO = mat('coral', '#CD575B'), mat('azul', '#8DD0F7'), mat('relieve', '#FFFFFF', 0.5)
-AMARILLO, BORDE = mat('amarillo', '#FEF3C9', 0.4), mat('borde', '#2A6FAE')     # paleta: letras amarillas con borde azul profundo
+MODAK = os.path.join(FUENTES, 'Modak.ttf')
+# letras BURBUJA: Bagel Fat One es redonda y deja ver los huecos (la «o», la «d»); Modak los tapa. Más espacio entre letras.
+TIT, ESP = os.path.join(FUENTES, 'BagelFatOne.ttf'), 1.12
+BAGEL = os.path.join(FUENTES, 'BagelFatOne.ttf')
+CORAL, AZUL, BLANCO = mat('coral', '#CD575B', 0.7), mat('azul', '#8DD0F7', 0.7), mat('relieve', '#FFFFFF', 0.7)   # mate, como impreso
+RELLENO, BORDE = mat('sub_relleno', '#2A6FAE'), mat('sub_borde', '#FEF3C9', 0.4)   # paleta: letras azul profundo con borde amarillo
 TAM, ZT = 2.05, 1.2                                            # tamaño y altura del título
-prueba = texto('OctoMood', MODAK, 1.0, 0.0, bevel=0.0); bpy.context.view_layer.update()
-TAM = 0.86 * cam.data.ortho_scale * 9 / 16 / prueba.dimensions.x          # el título ocupa el 86 % del ancho del cuadro
-bpy.data.objects.remove(prueba)
-frente = texto('OctoMood', MODAK, TAM * 0.95, 0.03, offset=0.0, bevel=0.09); frente.location = (0, 0, ZT)
-fondo = texto('OctoMood', MODAK, TAM * 0.95, 0.04, offset=0.06, bevel=0.09); fondo.location = (0, 0.2, ZT)
-LF = a_letras(frente, CORAL); LB = a_letras(fondo, BLANCO)
+TAM = 0.86 * cam.data.ortho_scale * 9 / 16 / ancho('OctoMood', TIT, 1.0, ESP)          # el título ocupa el 86 % del ancho
+LF = palabra('OctoMood', TIT, TAM, [(0.0, 0.2, CORAL, 0.45, 0.045, 0.0), (0.085, 0.07, BLANCO, 1.0, 0.06, 0.12)], ESP)
+for o in LF: o.location.z += ZT
 for j, o in enumerate(LF):
     if j >= 4: o.data.materials[0] = AZUL                       # «Mood» en azul
-LETRAS = []
-for f in LF:                                                   # cada letra con su relieve blanco detrás (emparentado)
-    b = min(LB, key=lambda b: (b.location.x - f.location.x) ** 2 + (b.location.z - f.location.z) ** 2)
-    bpy.context.view_layer.update(); b.parent = f; b.matrix_parent_inverse = f.matrix_world.inverted()   # se queda detrás
-    LETRAS.append((f, f.location.copy()))
-# si alguna letra se partió en dos piezas (no debería en «OctoMood»), se avisa
+LETRAS = [(o, o.location.copy()) for o in LF]
 if len(LF) != 8: print('AVISO: letras separadas =', len(LF))
 
 def subtitulo(body, size, z):
-    """Letras amarillas redondas con un borde azul profundo detrás (para que el amarillo se lea sobre blanco)."""
-    o = texto(body, BAGEL, size, 0.01, offset=-0.035, bevel=0.04); o.data.materials.append(AMARILLO); o.location = (0, -0.1, z)
-    b = texto(body, BAGEL, size, 0.02, offset=0.0, bevel=0.04); b.data.materials.append(BORDE); b.location = (0, 0.0, z)
-    bpy.context.view_layer.update(); b.parent = o; b.matrix_parent_inverse = o.matrix_world.inverted(); return o
+    """Letras burbuja azul profundo con borde amarillo detrás; las letras se juntan en un solo objeto para animarlo."""
+    ls = palabra(body, BAGEL, size, [(0.0, 0.07, RELLENO, 0.45, 0.025, 0.0), (0.045, 0.03, BORDE, 1.0, 0.03, 0.09)])
+    raiz = link(bpy.data.objects.new('sub_' + body, None)); raiz.location = (0, -0.05, z)
+    bpy.context.view_layer.update()
+    for o in ls: o.parent = raiz          # sin inversa: cada letra queda en su sitio relativo a la raíz
+    return raiz
 sub1 = subtitulo(EPISODIO, 0.66, -0.35); sub2 = subtitulo(NOMBRE, 0.5, -1.08)
 SUBS = [(sub1, sub1.location.copy()), (sub2, sub2.location.copy())]
 
@@ -143,7 +246,7 @@ def escena(i):
     for j, (o, base) in enumerate(SUBS):                                           # el subtítulo cae suave desde arriba
         t = (s - 1.75 - j * 0.25) / 0.5
         o.hide_render = t <= 0; o.location = base + Vector((0, 0, 0.35 * (1 - ease(t))))
-        for c in o.children: c.hide_render = o.hide_render
+        for c in o.children_recursive: c.hide_render = o.hide_render
         k = mix(0.85, 1.0, ease(t)); o.scale = (k, k, k)
 
 os.makedirs(OUTD, exist_ok=True)
