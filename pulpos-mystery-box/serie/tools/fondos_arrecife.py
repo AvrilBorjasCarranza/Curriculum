@@ -242,14 +242,16 @@ MANO_MAX = -18.0         # elevación máxima (grados) del centro de la bolita r
                          # la parte de arriba de la bolita llega como mucho a la altura de la boca
 DELANTEROS = (1, 2)      # tentáculos de delante: para cruzar los brazos
 COSTADOS = (0, 3)        # tentáculos de los costados: para saludar o mover los brazos hacia los lados
+TOPE_SALUDO = 28.0       # al saludar el brazo sube más (excepción a MANO_MAX), siempre por el costado, lejos de la cara
 CARA_LIBRE = 52.0        # grados a cada lado de la cara (+Y) donde no puede subir una bolita (ojos y boca)
 
 
-def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
+def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0, tope=None):
     """Mueve la metaball del tentáculo k ENTERA (solo traslación; nunca se dobla ni se estira).
     lift > 0: sube por el lado del cuerpo girando alrededor de la cabeza; 90 = el máximo (la bolita llega a la boca).
     Al subir mantiene la misma distancia al centro que en reposo (un poco más de la mitad de la bolita fuera del
     cuerpo: lo que está fuera siempre queda fuera) y se aparta de la cara para no tapar ojos ni boca. lift < 0: baja un poco (solo en el aire). side = desplazamiento alrededor del cuerpo (grados).
+    tope = altura máxima (grados) solo para gestos que la necesitan, como SALUDAR (por defecto MANO_MAX, la boca).
     curl y stretch se ignoran (regla de la serie)."""
     o = bpy.data.objects[octo_name + '_mb']; el = o.data.elements[k + 1]; base = Vector(o['base'][k + 1])
     az = TENT_ANG[k] + side
@@ -259,7 +261,7 @@ def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
         return
     t = min(1.0, lift / 90.0) + max(0.0, (lift - 90.0) / 90.0) * 0.4     # 0..1 (y algo más por encima de 90)
     cz = MB_CUERPO['z']; h0 = math.hypot(base.x, base.y); el0 = math.atan2(base.z - cz, h0); d0 = math.hypot(h0, base.z - cz)
-    elev = el0 + (math.radians(MANO_MAX) - el0) * min(1.0, t)            # REGLA: como mucho hasta la mitad del cuerpo
+    elev = el0 + (math.radians(MANO_MAX if tope is None else tope) - el0) * min(1.0, t)   # REGLA: hasta la boca (salvo saludar)
     d = d0   # la bolita gira alrededor de la cabeza a la MISMA distancia que en reposo: lo que está fuera sigue fuera
     # apartarla de la cara (+Y = 90°): a cualquier altura de la cabeza, nunca delante de ojos ni boca
     dd = (az - 90 + 180) % 360 - 180
@@ -369,7 +371,10 @@ CAL = os.path.join(HERE, 'colores_calibrados.json')
 COL = {'morado': ['#8A5CE0', '#C34864'], 'rojo': ['#E5443A', '#DE779E']}
 if os.path.exists(CAL): COL.update(json.load(open(CAL)).get(str(VAR), {}))
 octopus('morado', -1.55, COL['morado'][0], COL['morado'][1], rot=math.radians(-12))
-octopus('rojo', 1.65, COL['rojo'][0], COL['rojo'][1], angry=True, rot=math.radians(14))
+if os.path.exists(STL_ENOJADO):
+    octopus('rojo', 1.65, COL['rojo'][0], COL['rojo'][1], angry=True, rot=math.radians(14))
+else:  # el modelo del rojo no está en git (repo público): hay que volver a subirlo a serie/modelos/
+    print('AVISO: falta', STL_ENOJADO, '- la escena se hace sin el pulpo rojo')
 
 if VAR in (1, 2, 4, 5):
     # roca-casa con agujeros a la izquierda (escenario fijo de la serie)

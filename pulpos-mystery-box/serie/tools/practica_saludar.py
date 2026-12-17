@@ -1,6 +1,6 @@
 """Práctica 5: el morado saluda (fondo 5, BAJA CALIDAD de práctica, 30 fps).
 Saluda con un tentáculo del COSTADO (regla: costados para saludar, delanteros para cruzar los brazos).
-El tentáculo es una metaball que solo se mueve: sube hasta la altura de la boca como mucho, se balancea de lado a lado
+El tentáculo es una metaball que solo se mueve: para saludar sube más que en otros gestos (TOPE_SALUDO), por el costado, se balancea de lado a lado
 tres veces y vuelve a bajar. El cuerpo se inclina un poco hacia el otro lado y bota suave. Boca neutra. Parpadea.
 Uso: blender -b -P practica_saludar.py -- <dir_frames> [--frames 0,30,60]
 """
@@ -13,8 +13,9 @@ sys.argv = ['blender', '--', OUTD, '5', '--no-render']
 exec(compile(open(__file__).read(), __file__, 'exec'))
 
 sc.render.resolution_percentage = 30; sc.cycles.samples = 8; sc.render.use_persistent_data = True
-MO, RO = bpy.data.objects['morado'], bpy.data.objects['rojo']
-for o in [RO] + list(RO.children_recursive): o.hide_render = True
+MO, RO = bpy.data.objects['morado'], bpy.data.objects.get('rojo')
+if RO:
+    for o in [RO] + list(RO.children_recursive): o.hide_render = True
 bpy.data.objects['piedrecita'].hide_render = True
 L0, S0, R0 = MO.location.copy(), MO.scale.copy(), MO.rotation_euler.copy()
 boca('morado', 'seria')
@@ -42,7 +43,7 @@ def estado(f):
                 sq=1 + 0.025 * up * abs(w), ojo=a)
 
 def aplicar(e):
-    tentaculos_reset('morado'); tentaculo('morado', K, lift=e['lift'], side=e['side'])
+    tentaculos_reset('morado'); tentaculo('morado', K, lift=e['lift'], side=e['side'], tope=TOPE_SALUDO)
     MO.rotation_euler = (R0.x, R0.y + math.radians(e['roll']), R0.z - math.radians(e['gira']))   # se gira un poco hacia el saludo
     MO.scale = (S0.x / math.sqrt(e['sq']), S0.y / math.sqrt(e['sq']), S0.z * e['sq'])
     ojos('morado', e['ojo'])
