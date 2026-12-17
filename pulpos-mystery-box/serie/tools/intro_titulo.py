@@ -50,7 +50,7 @@ luz('key', 'AREA', (-4, -8, 6), 500, 6); luz('fill', 'AREA', (5, -7, 1), 150, 6)
 # ---------------------------------------------------------------- letras
 def texto(body, font, size, extrude, offset=0.0, bevel=0.02):
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = body; cu.font = bpy.data.fonts.load(font, check_existing=True)
-    cu.size = size; cu.extrude = extrude; cu.offset = offset; cu.bevel_depth = bevel; cu.bevel_resolution = 3
+    cu.size = size; cu.extrude = extrude; cu.offset = offset; cu.bevel_depth = bevel; cu.bevel_resolution = 6
     cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
     o = link(bpy.data.objects.new(body, cu)); o.rotation_euler = (math.radians(90), 0, 0); return o
 def a_letras(o, m):
@@ -77,13 +77,14 @@ def a_letras(o, m):
     return anclas
 
 MODAK = os.path.join(FUENTES, 'Modak.ttf'); BAGEL = os.path.join(FUENTES, 'BagelFatOne.ttf')
-CORAL, AZUL, BLANCO, AZUL_TX = mat('coral', '#CD575B'), mat('azul', '#8DD0F7'), mat('relieve', '#FFFFFF', 0.5), mat('texto', '#1F5F93')
+CORAL, AZUL, BLANCO = mat('coral', '#CD575B'), mat('azul', '#8DD0F7'), mat('relieve', '#FFFFFF', 0.5)
+AMARILLO, BORDE = mat('amarillo', '#FEF3C9', 0.4), mat('borde', '#2A6FAE')     # paleta: letras amarillas con borde azul profundo
 TAM, ZT = 2.05, 1.2                                            # tamaño y altura del título
 prueba = texto('OctoMood', MODAK, 1.0, 0.0, bevel=0.0); bpy.context.view_layer.update()
 TAM = 0.86 * cam.data.ortho_scale * 9 / 16 / prueba.dimensions.x          # el título ocupa el 86 % del ancho del cuadro
 bpy.data.objects.remove(prueba)
-frente = texto('OctoMood', MODAK, TAM, 0.10, bevel=0.025); frente.location = (0, 0, ZT)
-fondo = texto('OctoMood', MODAK, TAM, 0.22, offset=0.045, bevel=0.03); fondo.location = (0, 0.16, ZT)
+frente = texto('OctoMood', MODAK, TAM * 0.95, 0.03, offset=0.0, bevel=0.09); frente.location = (0, 0, ZT)
+fondo = texto('OctoMood', MODAK, TAM * 0.95, 0.04, offset=0.06, bevel=0.09); fondo.location = (0, 0.2, ZT)
 LF = a_letras(frente, CORAL); LB = a_letras(fondo, BLANCO)
 for j, o in enumerate(LF):
     if j >= 4: o.data.materials[0] = AZUL                       # «Mood» en azul
@@ -95,8 +96,12 @@ for f in LF:                                                   # cada letra con 
 # si alguna letra se partió en dos piezas (no debería en «OctoMood»), se avisa
 if len(LF) != 8: print('AVISO: letras separadas =', len(LF))
 
-sub1 = texto(EPISODIO, BAGEL, 0.62, 0.05, bevel=0.012); sub1.data.materials.append(AZUL_TX); sub1.location = (0, -0.1, -0.35)
-sub2 = texto(NOMBRE, BAGEL, 0.48, 0.05, bevel=0.012); sub2.data.materials.append(AZUL_TX); sub2.location = (0, -0.1, -1.05)
+def subtitulo(body, size, z):
+    """Letras amarillas redondas con un borde azul profundo detrás (para que el amarillo se lea sobre blanco)."""
+    o = texto(body, BAGEL, size, 0.01, offset=-0.035, bevel=0.04); o.data.materials.append(AMARILLO); o.location = (0, -0.1, z)
+    b = texto(body, BAGEL, size, 0.02, offset=0.0, bevel=0.04); b.data.materials.append(BORDE); b.location = (0, 0.0, z)
+    bpy.context.view_layer.update(); b.parent = o; b.matrix_parent_inverse = o.matrix_world.inverted(); return o
+sub1 = subtitulo(EPISODIO, 0.66, -0.35); sub2 = subtitulo(NOMBRE, 0.5, -1.08)
 SUBS = [(sub1, sub1.location.copy()), (sub2, sub2.location.copy())]
 
 # burbujitas azul sal marina que estallan alrededor de cada letra al aparecer
@@ -138,6 +143,7 @@ def escena(i):
     for j, (o, base) in enumerate(SUBS):                                           # el subtítulo cae suave desde arriba
         t = (s - 1.75 - j * 0.25) / 0.5
         o.hide_render = t <= 0; o.location = base + Vector((0, 0, 0.35 * (1 - ease(t))))
+        for c in o.children: c.hide_render = o.hide_render
         k = mix(0.85, 1.0, ease(t)); o.scale = (k, k, k)
 
 os.makedirs(OUTD, exist_ok=True)

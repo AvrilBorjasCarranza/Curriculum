@@ -80,6 +80,7 @@
 
 ## Cabecera de la serie (intro)
 - Letras 3D «OctoMood» sobre **fondo blanco**: «Octo» coral `#CD575B`, «Mood» azul `#8DD0F7`, relieve blanco detrás (Modak, sin solapes: `fuentes/Modak.ttf`).
-- Debajo, más pequeño, número y nombre del episodio en azul `#1F5F93` (Bagel Fat One). Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`.
+- Letras **redondas** (bisel grande, sin encoger el contorno: con offset negativo se rompen la «t», la «M» y la «d»).
+- Debajo, más pequeño, número y nombre del episodio en **amarillo de la paleta `#FEF3C9` con borde azul profundo `#2A6FAE`** (Bagel Fat One). Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`.
 - Script: `tools/intro_titulo.py -- <dir> --episodio "Épisode 1" --nombre "Le petit caillou"`. ≈ 4,5 s.
 - `tools/intro_cabecera.py`: primer intento con los pulpos (descartado por ahora; sirve de práctica de expresividad: anticipación, muelle, ojos que miran).
