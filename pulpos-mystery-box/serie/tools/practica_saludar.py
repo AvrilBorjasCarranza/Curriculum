@@ -1,7 +1,7 @@
 """Práctica 5: el morado saluda (fondo 5, BAJA CALIDAD de práctica, 30 fps).
 Saluda con un tentáculo del COSTADO (regla: costados para saludar, delanteros para cruzar los brazos).
-El tentáculo es una metaball que solo se mueve: para saludar sube más que en otros gestos (TOPE_SALUDO), por el costado, se mueve de lado a lado
-(solo en horizontal, sin subir ni bajar) tres veces y vuelve a bajar. El cuerpo se inclina un poco hacia el otro lado y bota suave. Boca neutra. Parpadea.
+El tentáculo es una metaball que solo se mueve: para saludar sube más que en otros gestos (TOPE_SALUDO), por el costado, se mueve
+(solo de arriba abajo, sin ir de lado, y suave) tres veces y vuelve a bajar. El cuerpo se inclina un poco hacia el otro lado y bota suave. Boca neutra. Parpadea.
 Uso: blender -b -P practica_saludar.py -- <dir_frames> [--frames 0,30,60]
 """
 import bpy, json, math, os, sys
@@ -38,8 +38,8 @@ def estado(f):
     up = seg(f, SUBE0, SUBE1) * (1 - seg(f, BAJA0, BAJA1))
     w = math.sin((f - SUBE1) / (BAJA0 - SUBE1) * 3 * 2 * math.pi) if SUBE1 <= f < BAJA0 else 0.0   # 3 vaivenes
     a = BLINK[f - BLINK_AT] if BLINK_AT <= f < BLINK_AT + len(BLINK) else 1.0
-    # vaivén SOLO horizontal: la altura del brazo no cambia mientras saluda, solo va de lado a lado
-    return dict(lift=90 * up, side=10 * w * up, roll=-6 * up, gira=12 * up, ojo=a)
+    # vaivén SOLO vertical y suave: el brazo sube y baja un poco sin moverse de lado (lo más alto = TOPE_SALUDO)
+    return dict(lift=up * (90 - 18 * (0.5 + 0.5 * w)), side=0.0, roll=-6 * up, gira=12 * up, ojo=a)
 
 def aplicar(e):
     tentaculos_reset('morado'); tentaculo('morado', K, lift=e['lift'], side=e['side'], tope=TOPE_SALUDO)
