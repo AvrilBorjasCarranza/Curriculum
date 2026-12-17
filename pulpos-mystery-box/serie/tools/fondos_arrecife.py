@@ -238,12 +238,14 @@ def cuerpo_metaball(name, body, root):
 
 CABEZA_R = 1.16          # radio visible de la cabeza (metaball grande)
 BOLA_R = 0.40            # radio visible de la bolita de un tentáculo
+MANO_MAX = 0.0           # elevación máxima (grados) del centro de la bolita respecto al centro de la cabeza:
+                         # 0 = a media altura del cuerpo, nunca por encima de los «hombros»
 CARA_LIBRE = 52.0        # grados a cada lado de la cara (+Y) donde no puede subir una bolita (ojos y boca)
 
 
 def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
     """Mueve la metaball del tentáculo k ENTERA (solo traslación; nunca se dobla ni se estira).
-    lift > 0: sube por el lado del cuerpo como girando alrededor de la cabeza (90 = a media cabeza, por fuera).
+    lift > 0: sube por el lado del cuerpo girando alrededor de la cabeza; 90 = el máximo, a la mitad del cuerpo.
     Al subir mantiene la misma distancia al centro que en reposo (un poco más de la mitad de la bolita fuera del
     cuerpo: lo que está fuera siempre queda fuera) y se aparta de la cara para no tapar ojos ni boca. lift < 0: baja un poco (solo en el aire). side = desplazamiento alrededor del cuerpo (grados).
     curl y stretch se ignoran (regla de la serie)."""
@@ -255,7 +257,7 @@ def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
         return
     t = min(1.0, lift / 90.0) + max(0.0, (lift - 90.0) / 90.0) * 0.4     # 0..1 (y algo más por encima de 90)
     cz = MB_CUERPO['z']; h0 = math.hypot(base.x, base.y); el0 = math.atan2(base.z - cz, h0); d0 = math.hypot(h0, base.z - cz)
-    elev = el0 + math.radians(75.0) * t                                  # de -40° (apoyada) a ~+35° (arriba)
+    elev = el0 + (math.radians(MANO_MAX) - el0) * min(1.0, t)            # REGLA: como mucho hasta la mitad del cuerpo
     d = d0   # la bolita gira alrededor de la cabeza a la MISMA distancia que en reposo: lo que está fuera sigue fuera
     # apartarla de la cara (+Y = 90°): a cualquier altura de la cabeza, nunca delante de ojos ni boca
     dd = (az - 90 + 180) % 360 - 180
