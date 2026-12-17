@@ -236,14 +236,34 @@ def cuerpo_metaball(name, body, root):
     return o
 
 
+CABEZA_R = 1.16          # radio visible de la cabeza (metaball grande)
+BOLA_R = 0.40            # radio visible de la bolita de un tentáculo
+SEPARA = 0.95           # al subir, centro de la bolita a CABEZA_R + SEPARA·BOLA_R: con la fusión de las metaballs
+                         # se ve ~3/4 de la bolita fuera del cuerpo
+CARA_LIBRE = 52.0        # grados a cada lado de la cara (+Y) donde no puede subir una bolita (ojos y boca)
+
+
 def tentaculo(octo_name, k, lift=0, side=0, curl=0, stretch=1.0):
-    """Mueve la metaball del tentáculo k ENTERA (solo traslación).
-    lift = cuánto sube (grados, 90 ≈ 0,55 de altura y un poco hacia fuera; negativo = baja un poco, solo en el aire),
-    side = desplazamiento alrededor del cuerpo (grados). curl y stretch se ignoran (regla de la serie)."""
-    o = bpy.data.objects[octo_name + '_mb']; el = o.data.elements[k + 1]; ang = math.radians(TENT_ANG[k])
-    u = math.sin(math.radians(max(-30.0, min(110.0, lift))))
-    out = Vector((math.cos(ang), math.sin(ang), 0)); tan = Vector((-math.sin(ang), math.cos(ang), 0))
-    el.co = Vector(o['base'][k + 1]) + Vector((0, 0, 0.55 * u)) + out * (0.12 * abs(u)) + tan * (0.9 * math.radians(side))
+    """Mueve la metaball del tentáculo k ENTERA (solo traslación; nunca se dobla ni se estira).
+    lift > 0: sube por el lado del cuerpo como girando alrededor de la cabeza (90 = a media cabeza, por fuera).
+    Al subir se separa del cuerpo: como mínimo 3/4 de la bolita queda fuera, y se aparta de la cara para no tapar
+    ojos ni boca. lift < 0: baja un poco (solo en el aire). side = desplazamiento alrededor del cuerpo (grados).
+    curl y stretch se ignoran (regla de la serie)."""
+    o = bpy.data.objects[octo_name + '_mb']; el = o.data.elements[k + 1]; base = Vector(o['base'][k + 1])
+    az = TENT_ANG[k] + side
+    if lift <= 0:
+        u = math.sin(math.radians(max(-30.0, lift))); a = math.radians(az)
+        h = math.hypot(base.x, base.y); el.co = Vector((h * math.cos(a), h * math.sin(a), base.z + 0.55 * u))
+        return
+    t = min(1.0, lift / 90.0) + max(0.0, (lift - 90.0) / 90.0) * 0.4     # 0..1 (y algo más por encima de 90)
+    cz = MB_CUERPO['z']; h0 = math.hypot(base.x, base.y); el0 = math.atan2(base.z - cz, h0); d0 = math.hypot(h0, base.z - cz)
+    elev = el0 + math.radians(75.0) * t                                  # de -40° (apoyada) a ~+35° (arriba)
+    d = max(d0, CABEZA_R + BOLA_R * SEPARA) if t > 0.15 else d0 + (CABEZA_R + BOLA_R * SEPARA - d0) * (t / 0.15)
+    # apartarla de la cara (+Y = 90°): a cualquier altura de la cabeza, nunca delante de ojos ni boca
+    dd = (az - 90 + 180) % 360 - 180
+    if abs(dd) < CARA_LIBRE: az = 90 + math.copysign(CARA_LIBRE, dd if dd != 0 else 1) * min(1.0, t * 3) + dd * (1 - min(1.0, t * 3))
+    a = math.radians(az)
+    el.co = Vector((d * math.cos(elev) * math.cos(a), d * math.cos(elev) * math.sin(a), cz + d * math.sin(elev)))
 
 
 def tentaculos_reset(octo_name):
