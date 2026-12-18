@@ -88,8 +88,15 @@ def color_hsv(a, b, t):
     if hb - ha > 0.5: ha += 1
     if ha - hb > 0.5: hb += 1
     r, g, b_ = colorsys.hsv_to_rgb(mix(ha, hb, t) % 1, mix(sa, sb, t), mix(va, vb, t)); return (r, g, b_, 1)
+def rapido_en_medio(t, k=9.0):
+    """Curva en S muy marcada: los tonos intermedios (rosados, entre morado y rojo) duran muy poco."""
+    t = cl(t); f = lambda x: 1 / (1 + math.exp(-k * (x - 0.5)))
+    return (f(t) - f(0)) / (f(1) - f(0))
 def color_morado(t):
-    MO_BODY.default_value = color_hsv(C_MO, C_RO, t); MO_LIP.default_value = color_hsv(L_MO, L_RO, t)
+    """Todo el cuerpo a la vez. Mezcla directa de color (más apagada que por el tono) y rápida en la mitad."""
+    u = rapido_en_medio(t)
+    MO_BODY.default_value = tuple(mix(a, b, u) for a, b in zip(C_MO, C_RO))
+    MO_LIP.default_value = tuple(mix(a, b, u) for a, b in zip(L_MO, L_RO))
 
 # 💢 del rojo copiado al morado (símbolo de emoción: aparece/desaparece; no es parte del modelo del morado)
 SRC = [o for o in RO.children if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'rojosimbolo']
@@ -266,7 +273,7 @@ def _(t):
 def _(t):
     cuerpo('rojo', 2.05, 2.5, -38, incl=4); tentaculos('rojo', {MALO: (LEV_PISA, 0)}); piedra_pegada(PIEDRA_R, 'rojo', MALO)
     ojos('rojo', gx=-0.5, gz=-0.3, a=parpadeo(t, [3.3]))
-    face = 58; dirv = dir_face(face).to_2d(); fin = Vector((-0.5, -0.95))
+    face = 58; dirv = dir_face(face).to_2d(); fin = Vector((-0.92, -0.9))
     A, Bp = (1, 5), (2, 6)
     pasos = [(0.5, 0.42, A, False), (0.5, 0.42, Bp, False), (0.5, 0.40, A, False)]
     STOP = 0.1 + 1.5 + 0.2            # se para A MITAD del cuarto paso
@@ -286,12 +293,12 @@ def _(t):
     mira = K(t, (STOP - 0.15, 0), (STOP + 0.05, 1, 'o'))           # LA MIRADA PRIMERO
     boca_mo('seria', 'o', K(t, (STOP + 0.1, 0), (STOP + 0.55, 1, 'io')))
     ojos('morado', gx=-0.55 * mira, gz=0.55 * mira, a=parpadeo(t, [0.7, STOP + 0.75]))
-    cam((0.35, -8.8, 1.45), (0.6, 0.3, 1.0), 30)
+    cam((0.3, -8.8, 1.45), (0.45, 0.3, 1.0), 28)
 
 # ---- 3 · Transformación -----------------------------------------------------------------------
 @prueba(3, 4.5, 'morado_transformacion')
 def _(t):
-    cuerpo('rojo', 1.15, 3.0, 172, incl=4); tentaculos('rojo', {MALO: (LEV_PISA, 0)})
+    cuerpo('rojo', 0.9, 3.0, 172, incl=4); tentaculos('rojo', {MALO: (LEV_PISA, 0)})
     x, y, face = -0.9, -0.2, 32
     # decide: pequeña anticipación (se echa atrás) y se inclina hacia delante, como el rojo; baja un poquito
     inc = K(t, (0.3, 0), (0.55, -2.0, 'io'), (1.1, 6.0, 'io'), (1.35, 5.0, 'io'))
@@ -301,7 +308,7 @@ def _(t):
     tentaculos('morado', {k: (-6 * K(t, (0.7, 0), (1.3, 1, 'io')), 0) for k in (0, 3)})   # brazos pegados, tensos
     ojos('morado', gx=K(t, (0, -0.55), (0.75, 0.6, 'io')), gz=K(t, (0, 0.3), (0.75, -0.35, 'io')), a=parpadeo(t, [0.62]))
     boca_mo('seria', 'enojo', K(t, (0.8, 0), (1.5, 1, 'io')))
-    color_morado(K(t, (1.7, 0), (3.1, 1, 'io')))                      # todo el cuerpo a la vez
+    color_morado(cl((t - 1.7) / 1.4))                                 # todo el cuerpo a la vez
     s = K(t, (3.3, 0), (3.6, 1, 'back')); SIM_P.scale = (s, s, s)
     cam((0.35, -6.5, 1.55), (-0.35, 0.6, 1.15), 32)
 
