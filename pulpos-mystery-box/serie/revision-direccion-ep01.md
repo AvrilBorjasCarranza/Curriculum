@@ -101,4 +101,5 @@ Límites que siguen ahí (para la próxima pasada):
 - a esta resolución (15 %) las piedrecitas siguen siendo pequeñas; en calidad final se leerán mejor;
 - en las escenas 8–9 el rojo y el morado-rojo son del mismo color por diseño: se distinguen por el lado del cuadro y porque el rojo está al fondo, no por la forma;
 - en la escena 4 el rojo sale por el borde mientras la cámara se acerca al morado (es una salida, no un corte de encuadre, pero conviene revisarlo);
+- revisado el render v2: en la escena 10 (59–66 s) el rojo del fondo queda medio tapado por el morado-rojo y al final del plano se corta por la derecha; en el arranque de la escena 15 (94–96 s) el rojo entra cortado por la derecha hasta que se acerca al morado;
 - sin sonido: las burbujas («pops») ayudarían mucho a marcar el ¡ay!, la caída de la piedrecita y la extracción.
