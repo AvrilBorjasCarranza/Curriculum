@@ -1,220 +1,310 @@
-"""Storyboard del guion 3 «Le petit caillou» en Blender: cada viñeta = pose (cuerpo + tentáculos + ojos + boca) y cámara,
-renderizada en la escena real (fondo 5, modelos de Avril, rig de tentáculos).
-Cámara inspirada en el lenguaje preescolar tipo Pocoyo: a la altura de los ojos, de frente, planos fijos con cortes en la
-acción, acercamientos lentos y alguna mirada a cámara. El dinamismo va en las poses (tentáculos, squash & stretch).
-
-Reglas: los cuerpos nunca se tocan (comprobación de distancia), sin cejas, boca de curva, el morado casi siempre con la boca
-cerrada, parpadeos.
-Uso: blender -b -P storyboard_ep01.py -- <salida_dir> [--solo 1,4,9]
-Después: python3 hoja_storyboard.py <salida_dir> <hoja.png>
+"""STORYBOARD del guion 3 «Le petit caillou»: una FOTO por cada momento importante (sin fondo), para arreglar la
+historia antes de animar. Después se monta como diapositivas con fundidos (montar_storyboard.py) y, cuando la
+historia funcione, se hace el vídeo fluido. Poses EXAGERADAS para que se lean: estirar/aplastar, inclinar el cuerpo,
+ojos grandes o cerrados, boca, objetos (« ! », bombilla, piedrecita). Reglas de siempre: metaballs, sin cejas, manos
+hasta la boca (saludar algo más), cambio de emoción = primero la cara y luego el color.
+Uso: blender -b -P storyboard_ep01.py -- <dir> [--fotos 1,5]
 """
 import bpy, json, math, os, sys
 from mathutils import Vector
-
-ARGV = sys.argv[sys.argv.index('--') + 1:]
-OUT = ARGV[0]; SOLO = [int(x) for x in ARGV[ARGV.index('--solo') + 1].split(',')] if '--solo' in ARGV else None
+ARGV = sys.argv[sys.argv.index('--') + 1:]; OUTD = ARGV[0]
+ONLY = [int(x) for x in ARGV[ARGV.index('--frames') + 1].split(',')] if '--frames' in ARGV else None
+FOTOS = [int(x) for x in ARGV[ARGV.index('--fotos') + 1].split(',')] if '--fotos' in ARGV else None
+SIN_FONDO = True                    # storyboard siempre sin fondo
 __file__ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fondos_arrecife.py')
-sys.argv = ['blender', '--', OUT, '5', '--preview', '--no-render']
+sys.argv = ['blender', '--', OUTD, '5', '--no-render']
 exec(compile(open(__file__).read(), __file__, 'exec'))
+sc.render.resolution_percentage = 40; sc.cycles.samples = 16; sc.cycles.max_bounces = 6; sc.render.use_persistent_data = True
 
-sc.render.resolution_percentage = 50; sc.cycles.samples = 32
+FPS = 12
 MO, RO = bpy.data.objects['morado'], bpy.data.objects['rojo']
 PIEDRA = bpy.data.objects['piedrecita']
 HOME = {o.name: (o.location.copy(), o.rotation_euler.copy(), o.scale.copy()) for o in (MO, RO, PIEDRA)}
-MO_BODY = bpy.data.materials['moradocuerpo'].node_tree.nodes['Principled BSDF'].inputs['Base Color']
-RO_BODY = bpy.data.materials['rojocuerpo'].node_tree.nodes['Principled BSDF'].inputs['Base Color']
-MO_COLOR = tuple(MO_BODY.default_value)
 FACE = {'morado': 0.0, 'rojo': 0.0}
-MIN_DIST = 2.75  # distancia mínima entre centros: los cuerpos nunca se fusionan
+MX, RX = HOME['morado'][0].x, HOME['rojo'][0].x
 
-# ---- ojos de enojo para el morado cuando se vuelve rojo (la emoción va en la forma de los ojos, nunca cejas)
-OJOS_MO = [o for o in MO.children if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'ojo']
-for o in OJOS_MO:
-    c = o.location.copy()
-    th = math.radians(-28 if c.x > 0 else 28); nrm = Vector((math.sin(th), 0, math.cos(th)))
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=Vector((c.x, c.y, c.z + 0.03)) + nrm * 0.5)
-    cut = bpy.context.object; cut.rotation_euler = (0, th, 0); cut.hide_render = cut.hide_viewport = True; cut.parent = MO
-    bo = o.modifiers.new('enojo', 'BOOLEAN'); bo.object = cut; bo.operation = 'DIFFERENCE'; bo.show_render = False
+def ease(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+def mix(a, b, t): return a + (b - a) * t
+def seg(i, a, b): return ease((i - a) / (b - a))
 
-# ---- accesorios
-def texto(name, body, size, col):
+# ---------------------------------------------------------------- colores y cara del morado (emociones)
+def bsdf(m): return bpy.data.materials[m].node_tree.nodes['Principled BSDF'].inputs['Base Color']
+MO_BODY, MO_LIP, RO_BODY, RO_LIP = bsdf('moradocuerpo'), bsdf('moradolabio'), bsdf('rojocuerpo'), bsdf('rojolabio')
+C_MO, C_RO = Vector(MO_BODY.default_value), Vector(RO_BODY.default_value)
+L_MO, L_RO = Vector(MO_LIP.default_value), Vector(RO_LIP.default_value)
+
+def es_ojo(o): return o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'ojo'
+OJOS_P = [o for o in MO.children if es_ojo(o)]
+OJOS_R = [o for o in RO.children if es_ojo(o)]
+OJOS_PR = []                                 # ojos rasgados del rojo, copiados al morado (para «parpadear hacia el enojo»)
+for o in OJOS_R:
+    e2 = o.copy(); link(e2); e2.parent = MO; e2.location = o.location.copy(); OJOS_PR.append(e2)
+for o in OJOS_P + OJOS_PR + OJOS_R:
+    o['z0'] = o.location.z; o['h'] = max(v.co.z for v in o.data.vertices) - min(v.co.z for v in o.data.vertices)
+def abrir(objs, a, grande=1.0):
+    for o in objs:
+        o.hide_render = a <= 0.0; a2 = max(0.08, a)
+        o.scale = (grande, grande, a2 * grande); o.location.z = o['z0'] - o['h'] * 0.5 * (1 - a2) * 0.55
+
+SRC = [o for o in RO.children if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'rojosimbolo']
+cen = sum((sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices) for o in SRC), Vector()) / len(SRC)
+SIM_P = link(bpy.data.objects.new('morado_simbolo', None)); SIM_P.parent = MO; SIM_P.location = cen
+for o in SRC:
+    p = o.copy(); p.data = o.data.copy(); link(p)
+    for v in p.data.vertices: v.co -= cen
+    p.parent = SIM_P; p.location = (0, 0, 0)
+
+BOCA = bpy.data.objects['morado_boca']; rx, rz, th = BOCA['rx'], BOCA['rz'], BOCA['th']
+T1 = th * 1.25; SEP = 2 * T1 + 0.016; W = rx * 1.08; CC = 0.04
+B = {'seria': ([(-W, 0), (0, SEP / 2), (W, 0), (0, -SEP / 2)], T1),
+     'sonrisa': ([(-W, CC), (0, -CC + SEP / 2), (W, CC), (0, -CC - SEP / 2)], T1),
+     'circulo': ([(-rx, 0), (0, rz), (rx, 0), (0, -rz)], th),
+     'o': ([(-rx * 0.75, 0), (0, rz * 0.85), (rx * 0.75, 0), (0, -rz * 0.85)], th),
+     'enojo': ([(-0.135, 0), (0, 0.075), (0.135, 0), (0, -0.075)], 0.06)}
+def boca_mo(a, b='seria', t=1.0):
+    (PA, ta), (PB, tb) = B[a], B[b]
+    for bp, p, q in zip(BOCA.data.splines[0].bezier_points, PA, PB):
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'; bp.co = Vector((mix(p[0], q[0], t), mix(p[1], q[1], t), 0))
+    BOCA.data.bevel_depth = mix(ta, tb, t)
+
+def enojo_mo(cara, color, simbolo=0.0, ojo=1.0):
+    """cara 0→1: cierra sus ojos, abre los rasgados (a mitad) y la boca va a la del rojo. color 0→1: todo el cuerpo."""
+    if cara < 0.5: abrir(OJOS_P, ojo * (1 - 0.92 * ease(cara / 0.5))); abrir(OJOS_PR, 0)
+    else: abrir(OJOS_P, 0); abrir(OJOS_PR, ojo * mix(0.08, 1.0, ease((cara - 0.5) / 0.4)))
+    boca_mo('seria', 'enojo', ease(cara))
+    MO_BODY.default_value = tuple(C_MO.lerp(C_RO, ease(color))); MO_LIP.default_value = tuple(L_MO.lerp(L_RO, ease(color)))
+    SIM_P.scale = (simbolo,) * 3
+
+# ---------------------------------------------------------------- accesorios
+def texto3d(name, body, size, col):
     cu = bpy.data.curves.new(name, 'FONT'); cu.body = body; cu.size = size; cu.extrude = 0.06; cu.bevel_depth = 0.02
     cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
     o = link(bpy.data.objects.new(name, cu)); o.rotation_euler = (math.radians(90), 0, 0)
     o.data.materials.append(mat(name + 'm', col, 0.6)); return o
-EXCL = texto('exclamacion', '!', 1.0, '#FFF4C2')
+EXCL = texto3d('exclamacion', '!', 1.0, '#FFF4C2')
 BULB = ball('bombilla', (0, 0, 0), 0.42, bub, 32)
 FIL = ball('bombilla_luz', (0, 0, 0), 0.16, mat('luz', '#FFE27A', 0.4, emit=4.0), 24); FIL.parent = BULB
-ALEGRIA = [ball('alegria', (0, 0, 0), r, bub, 16) for r in (0.18, 0.12, 0.22, 0.1, 0.15, 0.09)]
-VAPOR = [ball('vapor', (0, 0, 0), r, bub, 16) for r in (0.1, 0.07, 0.12, 0.06, 0.09)]
+ALEGRIA = [ball('alegria', (0, 0, 0), r, bub, 16) for r in (0.16, 0.11, 0.2, 0.09, 0.14, 0.08)]
 POP = [ball('pop', (0, 0, 0), r, bub, 16) for r in (0.05, 0.035, 0.03, 0.025)]
-PROPS = [EXCL, BULB] + ALEGRIA + VAPOR + POP
+huella_m = mat('huella', '#D9BF85', 0.95)
+HUELLAS = []
+for i in range(16):
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.16, depth=0.01, location=(0, 0, 0)); h = bpy.context.object
+    h.name = f'huella{i}'; h.data.materials.append(huella_m); HUELLAS.append(h)
+PROPS = [EXCL, BULB, FIL] + ALEGRIA + POP + HUELLAS      # FIL: la luz de la bombilla también se esconde
+if SIN_FONDO:
+    keep = {o.name for o in [MO, RO, PIEDRA] + PROPS} | {o.name for x in (MO, RO) for o in x.children_recursive}
+    for o in bpy.data.objects:
+        if o.type in ('MESH', 'CURVE', 'META', 'FONT') and o.name not in keep and o.name != 'arena': o.hide_render = True
+def show(p, loc, s=1.0): p.hide_render = False; p.location = loc; p.scale = (s, s, s)
 
+# ---------------------------------------------------------------- pose y cámaras
 def reset():
-    for o in (MO, RO, PIEDRA):
-        o.location, o.rotation_euler, o.scale = (v.copy() for v in HOME[o.name])
+    for o in (MO, RO, PIEDRA): o.location, o.rotation_euler, o.scale = (v.copy() for v in HOME[o.name])
     for p in PROPS: p.hide_render = True
-    MO_BODY.default_value = MO_COLOR
-    for o in OJOS_MO: o.modifiers['enojo'].show_render = False
-    for n in ('morado', 'rojo'):
-        tentaculos_reset(n); ojos(n, 1.0); FACE[n] = 0.0
-    boca('morado', 'sonrisa'); boca('rojo', 'abierta')   # el morado, por defecto, con la boca cerrada
+    FIL.hide_render = True
+    PIEDRA.hide_render = True   # la piedrecita solo sale cuando la historia la enseña
+    for n in ('morado', 'rojo'): tentaculos_reset(n); FACE[n] = 0.0
+    enojo_mo(0, 0); abrir(OJOS_P, 1.0); abrir(OJOS_R, 1.0); boca('rojo', 'abierta')
 
 def pose(ob, dx=0, dy=0, dz=0, face=0, tilt=(0, 0), squash=1.0):
-    """face: hacia dónde mira en grados (0 = a cámara, + = hacia la derecha del cuadro, 180 = de espaldas).
-    tilt = (adelante/atrás, izquierda/derecha) en grados. squash > 1 estira hacia arriba, < 1 aplasta."""
+    """face: grados (0 = a cámara, + = mira a la derecha del cuadro, 180 = de espaldas). squash > 1 estira."""
     l, r, s = HOME[ob.name]; FACE[ob.name] = face
     ob.location = l + Vector((dx, dy, dz))
     ob.rotation_euler = (math.radians(tilt[0]), math.radians(tilt[1]), math.pi + math.radians(face))
     ob.scale = (s.x / math.sqrt(squash), s.y / math.sqrt(squash), s.z * squash)
 
 def k_hacia(name, world_deg):
-    """Tentáculo que apunta hacia una dirección del mundo (0 = derecha del cuadro, 90 = al fondo, 180 = izquierda, 270 = a cámara)."""
     return min(range(8), key=lambda k: abs((TENT_ANG[k] + 180 + FACE[name] - world_deg + 180) % 360 - 180))
-
-def mano(name, world_deg, **kw):
-    k = k_hacia(name, world_deg); tentaculo(name, k, **kw); return k
-
-def colgando(name, ang=-18):  # tentáculos relajados hacia abajo (en el aire durante un salto)
-    for k in range(8): tentaculo(name, k, lift=ang)
-
-def morado_rojo(on=True):  # el morado se vuelve rojo: color del cuerpo del rojo + ojos de enojo
-    MO_BODY.default_value = tuple(RO_BODY.default_value) if on else MO_COLOR
-    for o in OJOS_MO: o.modifiers['enojo'].show_render = on
-
-def show(p, loc): p.hide_render = False; p.location = loc
-
+def mano(name, world_deg, **kw): k = k_hacia(name, world_deg); tentaculo(name, k, **kw); return k
 def punta(name, k):
-    bpy.context.view_layer.update(); ao = bpy.data.objects[name + '_rig']
-    return ao.matrix_world @ ao.pose.bones[f'T{k}b'].tail
+    """Centro de la metaball del tentáculo k en el mundo."""
+    bpy.context.view_layer.update(); o = bpy.data.objects[name + '_mb']
+    return o.matrix_world @ Vector(o.data.elements[k + 1].co)
+
+def parpadeo(i, starts):
+    BL = [1.0, 0.4, 0.08, 0.08, 0.5, 1.0]        # a 15 fps
+    for s in starts:
+        if s <= i < s + len(BL): return BL[i - s]
+    return 1.0
+
+def salto_cojo(name, i, per=8, alto=0.45, face=0, extra_tilt=0):
+    """Salta a la pata coja: un tentáculo encogido arriba, el cuerpo bota (aplasta al caer)."""
+    ph = (i % per) / per; s = math.sin(math.pi * ph)
+    pose(bpy.data.objects[name], dz=alto * s, face=face, tilt=(0, extra_tilt * (1 if (i // per) % 2 else -1)),
+         squash=1 + 0.08 * s - 0.1 * (1 - s) ** 8)
+    for k in range(8): tentaculo(name, k, lift=-15 * s)
+    mano(name, 225 + face, lift=40, curl=20)       # el tentáculo que duele, levantado (sin cruzarlo por delante)
+
+def andar(name, i, dx0, dx1, dy0, dy1, n, face, per=5):
+    t = min(1.0, i / n); ph = (i % per) / per; s = math.sin(math.pi * ph) * (1 if i < n else 0)
+    lado = (i // per) % 2
+    pose(bpy.data.objects[name], dx=mix(dx0, dx1, t), dy=mix(dy0, dy1, t), dz=0.1 * s, face=face,
+         tilt=(5 * (i < n), 4 * s * (1 if lado else -1)), squash=1 + 0.035 * s)
+    for k in range(8): tentaculo(name, k, lift=14 * s if k % 2 == lado else 0)
 
 def cam(loc, target, lens, fstop=4.0, focus=None):
-    c = bpy.data.objects.get('cam_sb') or link(bpy.data.objects.new('cam_sb', bpy.data.cameras.new('cam_sb')))
+    c = bpy.data.objects.get('cam_an') or link(bpy.data.objects.new('cam_an', bpy.data.cameras.new('cam_an')))
     d = c.data; d.lens = lens; d.sensor_fit = 'VERTICAL'; d.sensor_height = 36; d.dof.use_dof = True; d.dof.aperture_fstop = fstop
     c.location = loc; c.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     d.dof.focus_object = focus; d.dof.focus_distance = (Vector(target) - Vector(loc)).length
     sc.camera = c
-
-# 4 cámaras clave a la altura de los ojos (estilo Pocoyo), con variantes de acercamiento y ángulo
-MX, RX = HOME['morado'][0].x, HOME['rojo'][0].x
 def cam_dos(push=0.0): cam((0, -8.8 + push, 2.0), (0, 0, 1.15), 34)
 def cam_morado(push=0.0, lens=42): cam((MX + 0.35, -6.6 + push, 1.75), (MX, 0, 1.2), lens)
-def cam_rojo(push=0.0, lens=42, low=False):
-    if low: cam((RX - 0.3, -6.0, 0.75), (RX, 0, 1.65), 36)   # contrapicado: el enojo se ve más grande
-    else: cam((RX - 0.35, -6.6 + push, 1.75), (RX, 0, 1.2), lens)
+def cam_rojo(low=False):
+    if low: cam((RX - 0.3, -6.0, 0.75), (RX, 0, 1.65), 36)    # contrapicado: el enojo se ve más grande
+    else: cam((RX - 0.35, -6.6, 1.75), (RX, 0, 1.2), 42)
 def cam_detalle(target, frm, lens=85): cam(frm, target, lens, 2.0, PIEDRA)
 
-PANELES = []
-def panel(t, camara, accion, texto_pantalla='', flechas=()):
-    def deco(fn):
-        PANELES.append(dict(n=len(PANELES) + 1, t=t, cam=camara, accion=accion, texto=texto_pantalla, flechas=list(flechas), fn=fn)); return fn
+# ---------------------------------------------------------------- segunda piedrecita (la que se le pega al morado)
+PIEDRA.scale = PIEDRA.scale * 2.4; HOME['piedrecita'] = (HOME['piedrecita'][0], HOME['piedrecita'][1], PIEDRA.scale.copy())   # más grande: que se vea
+PIEDRA2 = PIEDRA.copy(); PIEDRA2.data = PIEDRA.data.copy(); link(PIEDRA2); PIEDRA2.name = 'piedrecita2'
+def piedra_bajo(p, name, k):
+    """La piedrecita pegada DEBAJO de la bolita del tentáculo k (se ve porque el tentáculo está levantado)."""
+    tip = punta(name, k); p.location = tip + Vector((0, 0, -BOLA_R - 0.02)); p.hide_render = False; return p.location.copy()
+def mirar(objs, dx=0.0, dz=0.0):
+    """Los ojos se desplazan hacia donde mira (dx>0 derecha del cuadro, dz>0 arriba)."""
+    for o in objs:
+        if 'x0' not in o: o['x0'] = o.location.x
+        o.location.x = o['x0'] - dx * 0.07; o.location.z += dz * 0.05
+def pico(name, face=0, alto=0.6, tilt=8):
+    """El rojo (o quien sea) en lo alto del salto a la pata coja: cuerpo estirado, tentáculo que duele arriba."""
+    salto_cojo(name, 4, per=8, alto=alto, face=face, extra_tilt=tilt)
+def cam_bajo(name, k, p):
+    """Detalle: cámara baja y de lado, mirando hacia ARRIBA a la bolita levantada; se ve la piedrecita debajo y
+    parte del cuerpo (para saber que es un tentáculo)."""
+    bpy.context.view_layer.update(); body = bpy.data.objects[name].location
+    out = Vector((p.x - body.x, p.y - body.y, 0)).normalized()
+    side = Vector((0, -1, 0)); loc = p + out * 1.3 + side * 1.6; loc.z = 0.22
+    cam(tuple(loc), tuple(p + Vector((0, 0, 0.12)) - out * 0.25), 32, 5.0)
+def cayendo(ob, k=1.0):
+    ob.scale = (ob.scale.x * (1 + 0.06 * k), ob.scale.y * (1 + 0.06 * k), ob.scale.z * (1 - 0.1 * k))
+
+FOTO = []
+def foto(nota, texto=None):
+    def deco(fn): FOTO.append((nota, texto, fn)); return fn
     return deco
 
-@panel('0–3 s', 'ROJO · contrapicado fijo', 'El rojo salta a la pata coja, muy enojado, con un tentáculo encogido. «!» sobre la cabeza.',
-       'Pourquoi il est fâché ?', [(0.78, 0.72, 0.78, 0.5)])
+@foto('El rojo salta a la pata coja, muy enojado', 'Pourquoi il est fâché ?')
 def _():
-    pose(MO, dx=-4); pose(RO, dz=0.7, tilt=(0, -12), squash=1.08); colgando('rojo', -22)
-    mano('rojo', 200, lift=85, curl=60); show(EXCL, RO.location + Vector((-0.1, -0.4, 2.7))); cam_rojo(low=True)
+    pose(MO, dx=-8); pico('rojo', face=-10, alto=0.7, tilt=10)
+    show(EXCL, RO.location + Vector((-0.1, -0.4, 2.8)), 1.0); cam_rojo(low=True)
 
-@panel('3–6 s', 'DOS · plano general fijo', 'Entra el morado saludando con un tentáculo, curioso. El rojo sigue saltando.',
-       '', [(0.05, 0.62, 0.22, 0.62), (0.76, 0.58, 0.76, 0.48)])
+@foto('El morado llega y lo ve: se sorprende')
 def _():
-    pose(MO, dx=-1.0, face=30, tilt=(0, 8)); mano('morado', 200, lift=95, curl=35); mano('morado', 300, lift=-10, stretch=1.15)
-    pose(RO, dz=0.45, face=-10, tilt=(0, -10)); colgando('rojo'); mano('rojo', 200, lift=80, curl=60); cam_dos()
+    pose(MO, dx=-0.3, face=45, tilt=(-6, 0), squash=1.06); abrir(OJOS_P, 1, 1.15); boca_mo('seria', 'o', 1); mirar(OJOS_P, 1)
+    pico('rojo', face=-10); cam_dos()
 
-@panel('6–9 s', 'MORADO · fija', 'Intenta animarlo: baila con los tentáculos arriba y hace burbujas. Aquí sí abre la boca (ríe).',
-       '', [(0.2, 0.32, 0.12, 0.25), (0.8, 0.32, 0.88, 0.25)])
+@foto('Intenta animarlo con lo que conoce: sonríe, baila y hace burbujas')
 def _():
-    pose(MO, dz=0.25, face=15, tilt=(0, -10), squash=1.1)
-    mano('morado', 175, lift=100, curl=40); mano('morado', 5, lift=100, curl=40); mano('morado', 270, lift=20)
-    boca('morado', 'abierta')
-    for i, b in enumerate(ALEGRIA):
-        a = i * 1.05; show(b, MO.location + Vector((math.cos(a) * 1.6, -0.3, 1.3 + math.sin(a) * 1.0 + 0.5)))
+    pose(MO, dz=0.15, face=15, tilt=(0, 10), squash=1.08)
+    tentaculo('morado', COSTADOS[0], lift=90, tope=TOPE_SALUDO); tentaculo('morado', COSTADOS[1], lift=60)
+    boca_mo('seria', 'sonrisa', 1)
+    for j, b in enumerate(ALEGRIA):
+        a = j * 1.05; show(b, MO.location + Vector((math.cos(a) * 1.3, -0.3, 1.8 + (j % 3) * 0.6)), 1.0)
     cam_morado()
 
-@panel('9–10 s', 'DOS · fija', 'El rojo le da la espalda, se enoja más. El morado se desinfla, triste, tentáculos caídos.')
+@foto('El rojo le da la espalda y salta todavía más fuerte. El morado se desinfla')
 def _():
-    pose(MO, face=30, squash=0.9); colgando('morado', -25); boca('morado', 'triste')
-    pose(RO, face=180, dz=0.15, squash=1.06); mano('rojo', 90, lift=50); cam_dos()
+    pose(MO, dx=-0.3, face=30, squash=0.9, tilt=(6, 0)); boca_mo('sonrisa', 'seria', 1); abrir(OJOS_P, 0.85)
+    for k in range(8): tentaculo('morado', k, lift=-10)
+    pico('rojo', face=170, alto=0.9, tilt=12); cam_dos()
 
-@panel('10–13 s', 'MORADO · acercamiento lento + mirada a cámara', 'Piensa con un tentáculo en la «barbilla», mira a cámara… ¡idea! (bombilla de burbuja).',
-       '', [(0.5, 0.95, 0.5, 0.88)])
+@foto('El morado piensa: se lleva un tentáculo a la «barbilla» y mira arriba')
 def _():
-    pose(MO, face=0, squash=1.03, tilt=(0, 6)); mano('morado', 285, lift=75, curl=85); boca('morado', 'seria')
-    show(BULB, MO.location + Vector((0.0, 0, 3.15))); cam_morado(push=0.8, lens=46)
-
-@panel('13–15 s', 'MORADO · fija (mismo encuadre)', 'Se vuelve rojo para entenderlo: cuerpo rojo, ojos rasgados, puños arriba y burbujas de enojo.')
-def _():
-    morado_rojo(); pose(MO, face=10, squash=0.95)
-    mano('morado', 220, lift=70, curl=90); mano('morado', 320, lift=70, curl=90); boca('morado', 'seria')
-    for i, b in enumerate(VAPOR): show(b, MO.location + Vector((-0.5 + i * 0.26, -0.2, 2.55 + (i % 2) * 0.35)))
+    pose(MO, face=0, tilt=(0, 8)); mano('morado', 285, lift=60, curl=40); mirar(OJOS_P, 0.5, 1.0)
     cam_morado(push=0.8, lens=46)
 
-@panel('15–19 s', 'DOS · plano general fijo', 'Ya rojo, imita los saltos. Los dos saltan igual, como un espejo.',
-       '', [(0.27, 0.66, 0.27, 0.54), (0.74, 0.66, 0.74, 0.54)])
+@foto('¡Idea! Una bombilla de burbuja: «me volveré como él para entenderlo»')
 def _():
-    morado_rojo(); pose(MO, dz=0.6, face=15, tilt=(0, 10)); colgando('morado'); mano('morado', 340, lift=85, curl=60)
-    pose(RO, dz=0.5, face=-15, tilt=(0, -10)); colgando('rojo'); mano('rojo', 200, lift=85, curl=60); boca('morado', 'seria'); cam_dos()
+    pose(MO, face=0, squash=1.08, dz=0.1); abrir(OJOS_P, 1, 1.15); boca_mo('seria', 'o', 1)
+    show(BULB, MO.location + Vector((0.0, 0, 2.85)), 0.9); FIL.hide_render = False
+    cam_morado(push=0.8, lens=46)
 
-@panel('19–22 s', 'MORADO · fija', '¡Ay! Pisar duele. Levanta un tentáculo y lo mira, boca en «o».')
+@foto('Se vuelve como él, primero la cara (ojos rasgados, boca de enojo)…')
 def _():
-    morado_rojo(); pose(MO, face=-25, tilt=(-6, 14), squash=0.97)
-    mano('morado', 250, lift=95, curl=-20, stretch=1.15); boca('morado', 'o'); cam_morado()
+    pose(MO, face=0, squash=0.95); for_ = [tentaculo('morado', k, lift=10) for k in range(8)]
+    enojo_mo(1, 0, 0); cam_morado(push=0.8, lens=46)
 
-@panel('22–25 s', 'DETALLE · a ras de arena', 'Lo entiende: el rojo tiene una piedrecita pegada bajo un tentáculo.')
+@foto('…y después el color: ya es rojo, con su 💢')
 def _():
-    pose(RO, face=-10); mano('rojo', 225, lift=12); cam_detalle((1.0, -1.25, 0.1), (0.45, -3.0, 0.5))
+    pose(MO, face=0, squash=0.95); enojo_mo(1, 1, 1); cam_morado(push=0.8, lens=46)
 
-@panel('25–29 s', 'DOS · acercamiento lento', 'Vuelve a ser morado. Se acerca despacio, alarga un tentáculo hacia el pie del rojo, que mira hacia abajo.',
-       '', [(0.3, 0.7, 0.55, 0.72)])
+@foto('Ya rojo, imita los saltos a la pata coja')
 def _():
-    pose(MO, dx=0.55, dy=-1.1, face=45, tilt=(8, 6)); boca('morado', 'seria')
-    mano('morado', 30, lift=-6, stretch=1.35)
-    pose(RO, face=-20, tilt=(10, 0)); mano('rojo', 225, lift=12); cam_dos(push=2.0)
+    enojo_mo(1, 1, 1); pico('morado', face=20, alto=0.7); salto_cojo('rojo', 0, per=8, alto=0.6, face=-15, extra_tilt=8)
+    cam_dos()
 
-def _pre_piedra(sacada=False):
-    """Morado fuera de cuadro abajo-izquierda; solo entra su tentáculo hasta la piedra."""
-    pose(RO, face=-10); mano('rojo', 225, lift=18)
-    p = HOME['piedrecita'][0]; d = Vector((math.cos(math.radians(45)), math.sin(math.radians(45)), 0))
-    reach = 1.55 if not sacada else 1.25
-    c = p - d * reach; pose(MO, dx=c.x - HOME['morado'][0].x, dy=c.y - HOME['morado'][0].y, face=0)
-    return mano('morado', 45, lift=-8 if not sacada else 4, curl=-6 if not sacada else 25, stretch=1.45 if not sacada else 1.2)
-
-@panel('29–31 s', 'DETALLE · solo la «mano»', 'Primer plano de la piedra: solo entra el tentáculo del morado y la toca con cuidado.',
-       '', [(0.1, 0.85, 0.4, 0.66)])
+@foto('¡Ay! Pisar duele: se encoge, cierra los ojos y levanta el tentáculo')
 def _():
-    _pre_piedra(); cam_detalle((1.0, -1.25, 0.1), (1.55, -2.8, 0.42))
+    pose(MO, dx=-0.3, face=-20, tilt=(0, 12), squash=0.9); enojo_mo(1, 1, 1, ojo=0.15)
+    mano('morado', 250, lift=80); boca_mo('enojo', 'o', 1)
+    pico('rojo', face=-15); cam_dos()
 
-@panel('31–33 s', 'DETALLE · solo la «mano»', '¡Fuera! El tentáculo saca la piedrecita y la deja rodar. *Pop* de burbujitas.',
-       '', [(0.45, 0.62, 0.2, 0.75)])
+@foto('Mira debajo de su tentáculo: ¡una piedrecita pegada!')
 def _():
-    k = _pre_piedra(sacada=True); tip = punta('morado', k)
-    PIEDRA.location = Vector((tip.x - 0.12, tip.y - 0.05, 0.07))
-    for i, b in enumerate(POP): show(b, Vector((1.0 + 0.06 * i, -1.25, 0.25 + 0.1 * i)))
-    cam_detalle((0.88, -1.3, 0.1), (1.5, -2.85, 0.42))
+    pose(RO, dx=8); pose(MO, face=-30, tilt=(12, 0)); enojo_mo(1, 1, 1); boca_mo('enojo', 'o', 1)
+    k = mano('morado', 225, lift=70); p = piedra_bajo(PIEDRA2, 'morado', k)
+    cam_bajo('morado', k, p)
 
-@panel('33–40 s', 'ROJO · fija, luego mirada a cámara', 'Sigue enojado (no cambia), pero ya no salta. Parpadea y le da un toquecito con el tentáculo: su «gracias».',
-       '', [(0.35, 0.6, 0.15, 0.6)])
+@foto('Mira al rojo, que sigue saltando con un tentáculo levantado… ¡a él le pasa lo mismo!')
 def _():
-    PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.35, 0))
-    pose(MO, dx=0.3, face=40); boca('morado', 'sonrisa'); mano('morado', 0, lift=20, stretch=1.2)
-    pose(RO, face=-30, tilt=(0, -6)); ojos('rojo', 0.08); mano('rojo', 180, lift=25, stretch=1.3); cam_rojo(lens=32)
+    pose(MO, dx=-0.3, face=50, squash=1.05); enojo_mo(1, 1, 1); boca_mo('enojo', 'o', 1); mirar(OJOS_PR, 1)
+    show(EXCL, MO.location + Vector((-0.2, -0.4, 2.7)), 0.8)
+    PIEDRA2.hide_render = False; PIEDRA2.location = HOME['morado'][0] + Vector((-1.2, -0.6, 0.07))   # la suya, ya en la arena
+    pico('rojo', face=-20); cam_dos()
 
-@panel('40–45 s', 'DOS · plano general fijo (cierre)', 'Se alejan juntos. El morado se gira y se despide de cámara con un tentáculo.',
-       'Derrière la colère, il y a souvent une raison.', [(0.3, 0.66, 0.36, 0.56), (0.7, 0.66, 0.66, 0.56)])
+@foto('Respira hondo y vuelve a ser morado')
 def _():
-    PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.35, 0))
-    pose(MO, dx=0.1, dy=3.0, face=150, squash=0.98); mano('morado', 250, lift=95, curl=40); boca('morado', 'sonrisa')
-    pose(RO, dx=-0.3, dy=3.2, face=180); tentaculo('rojo', 1, lift=30); tentaculo('rojo', 5, lift=-15); cam_dos(push=1.5)
+    pose(MO, face=-10, squash=1.1, tilt=(-6, 0)); enojo_mo(0, 0, 0); abrir(OJOS_P, 0.08)   # ojos cerrados, cuerpo hinchado
+    cam_morado(push=0.8, lens=46)
 
-os.makedirs(OUT, exist_ok=True)
-meta = []
-for p in PANELES:
-    meta.append({k: v for k, v in p.items() if k != 'fn'})
-    if SOLO and p['n'] not in SOLO: continue
-    reset(); p['fn']()
-    dist = (MO.location.xy - RO.location.xy).length
-    if dist < MIN_DIST: raise SystemExit(f"viñeta {p['n']}: los cuerpos se tocan (distancia {dist:.2f} < {MIN_DIST})")
-    sc.render.filepath = os.path.join(OUT, f"panel_{p['n']:02d}.png")
-    bpy.ops.render.render(write_still=True); print('LISTO', sc.render.filepath)
-json.dump(meta, open(os.path.join(OUT, 'paneles.json'), 'w'), ensure_ascii=False, indent=1)
+@foto('Se acerca despacio. El rojo, quieto, se mira el tentáculo que le duele')
+def _():
+    andar('morado', 20, -0.3, 0.2, 0, -1.0, 40, 50, per=7); boca_mo('seria', 'seria', 1); mirar(OJOS_P, 1, -0.5)
+    pose(RO, face=-20, tilt=(10, 0), squash=0.95); k = mano('rojo', 225, lift=60); ojos('rojo', 0.6)
+    piedra_bajo(PIEDRA, 'rojo', k); cam_dos(push=2.0)
+
+@foto('Con cuidado, le quita la piedrecita. ¡Pop!')
+def _():
+    pose(RO, face=-10); kr = mano('rojo', 225, lift=60)
+    stuck = punta('rojo', kr) + Vector((0, 0, -BOLA_R - 0.05))
+    d = Vector((math.cos(math.radians(225)), math.sin(math.radians(225)), 0))
+    pose(MO, face=40); k = mano('morado', 45, lift=30)
+    tip = punta('morado', k); target = stuck + d * (BOLA_R + 0.1 + 0.3)
+    MO.location += Vector((target.x - tip.x, target.y - tip.y, 0))
+    tip = punta('morado', k); PIEDRA.hide_render = False; PIEDRA.location = tip - d * (BOLA_R + 0.08)
+    for j, b in enumerate(POP): show(b, stuck + Vector((0.08 * j, -0.05, 0.1 + 0.12 * j)), 1.3)
+    loc = stuck + Vector((0.2, -2.6, 0)); loc.z = 0.35                 # de frente y bajo: se ven las dos bolitas y la piedra
+    cam(tuple(loc), tuple(stuck + Vector((0, 0, 0.1))), 30, 5.0)
+
+@foto('El rojo deja de saltar. Sigue serio, pero le da un toquecito: su «gracias». El morado sonríe')
+def _():
+    pose(MO, dx=-0.35, dy=-1.0, face=40); boca_mo('seria', 'sonrisa', 1)
+    PIEDRA.hide_render = False; PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.55, 0))
+    pose(RO, face=-45, tilt=(0, -6)); mano('rojo', 200, lift=55, curl=20); cam_dos(push=2.0)
+
+@foto('Se alejan juntos dejando huellas en la arena', 'Derrière la colère,\nil y a souvent une raison.')
+def _():
+    n = 75; i = 50
+    andar('morado', i, -0.35, 0.2, -1.0, 4.5, n, 165, per=6); andar('rojo', i + 3, 0, 0.9, 0, 5.0, n, 195, per=6)
+    for j, h in enumerate(HUELLAS):
+        who, t0 = ('morado', 'rojo')[j % 2], (j // 2) * 9
+        if i > t0 + 4:
+            t = t0 / n; l = HOME[who][0]
+            dx, dy = (mix(-0.35, 0.2, t), mix(-1.0, 4.5, t)) if who == 'morado' else (mix(0, 0.9, t), mix(0, 5.0, t))
+            show(h, Vector((l.x + dx, l.y + dy - 0.6, 0.06)))
+    cam((0, -9.5, 2.6), (0.2, 2.0, 1.0), 30)
+
+# ---------------------------------------------------------------- render
+os.makedirs(OUTD, exist_ok=True)
+for n, (nota, texto, fn) in enumerate(FOTO, 1):
+    out = os.path.join(OUTD, f'foto_{n:02d}.png')
+    if (FOTOS is None or n in FOTOS):
+        reset(); PIEDRA2.hide_render = True
+        for o in OJOS_P + OJOS_PR:
+            if 'x0' in o: o.location.x = o['x0']
+        fn(); sc.render.filepath = out; bpy.ops.render.render(write_still=True); print('LISTO', n, flush=True)
+json.dump([dict(foto=n, nota=nota, texto=texto) for n, (nota, texto, fn) in enumerate(FOTO, 1)],
+          open(os.path.join(OUTD, 'fotos.json'), 'w'), ensure_ascii=False, indent=1)
+print('TOTAL', len(FOTO))
