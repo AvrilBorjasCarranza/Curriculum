@@ -46,7 +46,7 @@ Todas vienen de herramientas que usé y que **quedan prohibidas** desde ahora:
 ## 1.4 Cortes poco naturales (v2)
 
 - **Saltos de plano** (cortes entre encuadres casi iguales): 27 s → 33 s → 41 s (tres planos medios del morado seguidos) y 80 s → 88 s (el mismo plano frontal de los dos).
-- **Un corte por cada acción**: 14 cortes en 101 s, aunque la acción podía seguir en el mismo plano.
+- **Cortes sin motivo**: se cortaba al empezar cada acción aunque la acción pedía seguir en el mismo plano; el corte interrumpía la actuación en lugar de ayudarla.
 - **Saltos de posición**: en la extracción, el morado se recoloca a la fuerza para que coincidan los tentáculos y aparece en otro sitio respecto al plano anterior.
 - **Cambio de lado de cámara** a los 47 s y 52 s (de la izquierda a la derecha del morado) sin motivo narrativo.
 
@@ -164,7 +164,7 @@ Estos modelos no tienen un sistema de control de la cara (rig) ni párpados. Los
 - **Lenguaje:**
   - plano general para situar;
   - planos medios en 3/4 para las interacciones;
-  - **dos primeros planos amplios** en todo el episodio (la comprensión del morado y el alivio del rojo), que muestran la cabeza y el arranque de los tentáculos, nunca solo los ojos.
+  - **primeros planos amplios** solo donde la cara cuenta la historia (la comprensión del morado y el alivio del rojo), mostrando la cabeza y el arranque de los tentáculos, nunca solo los ojos.
 - **Piedrecitas: claridad antes que estética.** No hay planos detalle cerrados. Los momentos de las piedrecitas son **planos medios bajos**, a la altura de los tentáculos, donde se ven a la vez:
   - el cuerpo entero del personaje;
   - el tentáculo levantado y la piedrecita debajo, tocando la bolita;
@@ -178,7 +178,7 @@ Estos modelos no tienen un sistema de control de la cara (rig) ni párpados. Los
   - nunca de frente total salvo en la extracción.
 - **Profundidad de campo casi nula:** apertura cerrada, para que el personaje del fondo esté **nítido** y se lea su expresión. El fondo azul y la arena lejana pueden quedar un poco suaves; los personajes, nunca.
 - **Eje fijo:** el morado siempre a la izquierda y el rojo a la derecha; la cámara no cruza la línea entre los dos.
-- **Movimiento:** solo tres movimientos, lentos y motivados: un paneo que acompaña al rojo al entrar, un acercamiento lento al morado mientras se entristece y un paneo que acompaña el final. Ningún zoom.
+- **Movimiento:** la cámara se mueve solo cuando acompaña a un personaje o a un sentimiento (por ejemplo, el paneo que sigue al rojo al entrar o el acercamiento lento al morado mientras se entristece), y siempre despacio. Ningún zoom. **La calidad no se mide por cuántos movimientos o cortes hay**: un plano con un solo movimiento y una buena actuación vale más que diez movimientos.
 - **Cortes** donde cambia el punto de vista narrativo, no en cada acción. Cada corte cambia claramente de tamaño o de ángulo para que no haya saltos de plano.
 
 ## 2.5 Guion de planos (74 s)
