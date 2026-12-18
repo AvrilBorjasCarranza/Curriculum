@@ -167,9 +167,14 @@ def mirar(objs, dx=0.0, dz=0.0):
     for o in objs:
         if 'x0' not in o: o['x0'] = o.location.x
         o.location.x = o['x0'] - dx * 0.07; o.location.z += dz * 0.05
-def pico(name, face=0, alto=0.6, tilt=8):
-    """El rojo (o quien sea) en lo alto del salto a la pata coja: cuerpo estirado, tentáculo que duele arriba."""
-    salto_cojo(name, 4, per=8, alto=alto, face=face, extra_tilt=tilt)
+def cojea(name, face=0, dx=0.0, dy=0.0, mueca=1.0, enfado=True):
+    """CAMINA COJO (no va siempre a la pata coja): el momento en que apoya el tentáculo que duele. El cuerpo se hunde
+    y se inclina hacia el lado sano, el tentáculo malo apenas toca la arena (un poco levantado) y la cara hace una
+    mueca (ojos un poco cerrados). Es el gesto que se repite en cada paso."""
+    ob = bpy.data.objects[name]
+    pose(ob, dx=dx, dy=dy, dz=-0.04 * mueca, face=face, tilt=(4, -9 * mueca), squash=1 - 0.06 * mueca)
+    mano(name, 225 + face, lift=22 * mueca)                       # el tentáculo que duele, casi sin apoyarlo
+    if name == 'rojo': ojos('rojo', 1 - 0.45 * mueca)
 def cam_bajo(name, k, p):
     """Detalle: cámara baja y de lado, mirando hacia ARRIBA a la bolita levantada; se ve la piedrecita debajo y
     parte del cuerpo (para saber que es un tentáculo)."""
@@ -185,15 +190,15 @@ def foto(nota, texto=None):
     def deco(fn): FOTO.append((nota, texto, fn)); return fn
     return deco
 
-@foto('El rojo salta a la pata coja, muy enojado', 'Pourquoi il est fâché ?')
+@foto('El rojo camina cojeando, muy enojado', 'Pourquoi il est fâché ?')
 def _():
-    pose(MO, dx=-8); pico('rojo', face=-10, alto=0.7, tilt=10)
+    pose(MO, dx=-8); cojea('rojo', face=-10)
     show(EXCL, RO.location + Vector((-0.1, -0.4, 2.8)), 1.0); cam_rojo(low=True)
 
 @foto('El morado llega y lo ve: se sorprende')
 def _():
     pose(MO, dx=-0.3, face=45, tilt=(-6, 0), squash=1.06); abrir(OJOS_P, 1, 1.15); boca_mo('seria', 'o', 1); mirar(OJOS_P, 1)
-    pico('rojo', face=-10); cam_dos()
+    cojea('rojo', face=-10); cam_dos()
 
 @foto('Intenta animarlo con lo que conoce: sonríe, baila y hace burbujas')
 def _():
@@ -204,11 +209,11 @@ def _():
         a = j * 1.05; show(b, MO.location + Vector((math.cos(a) * 1.3, -0.3, 1.8 + (j % 3) * 0.6)), 1.0)
     cam_morado()
 
-@foto('El rojo le da la espalda y salta todavía más fuerte. El morado se desinfla')
+@foto('El rojo le da la espalda y se va cojeando, más enojado. El morado se desinfla')
 def _():
     pose(MO, dx=-0.3, face=30, squash=0.9, tilt=(6, 0)); boca_mo('sonrisa', 'seria', 1); abrir(OJOS_P, 0.85)
     for k in range(8): tentaculo('morado', k, lift=-10)
-    pico('rojo', face=170, alto=0.9, tilt=12); cam_dos()
+    cojea('rojo', face=170, dx=0.3, mueca=1.3); cam_dos()
 
 @foto('El morado piensa: se lleva un tentáculo a la «barbilla» y mira arriba')
 def _():
@@ -230,16 +235,16 @@ def _():
 def _():
     pose(MO, face=0, squash=0.95); enojo_mo(1, 1, 1); cam_morado(push=0.8, lens=46)
 
-@foto('Ya rojo, imita los saltos a la pata coja')
+@foto('Ya rojo, imita su forma de caminar: cojeando')
 def _():
-    enojo_mo(1, 1, 1); pico('morado', face=20, alto=0.7); salto_cojo('rojo', 0, per=8, alto=0.6, face=-15, extra_tilt=8)
+    enojo_mo(1, 1, 1); cojea('morado', face=40, dx=-0.3); cojea('rojo', face=-15, mueca=0.6)
     cam_dos()
 
-@foto('¡Ay! Pisar duele: se encoge, cierra los ojos y levanta el tentáculo')
+@foto('¡Ay! Al apoyar el tentáculo le duele: lo levanta de golpe, aprieta los ojos y abre la boca')
 def _():
-    pose(MO, dx=-0.3, face=-20, tilt=(0, 12), squash=0.9); enojo_mo(1, 1, 1, ojo=0.15)
-    mano('morado', 250, lift=80); boca_mo('enojo', 'o', 1)
-    pico('rojo', face=-15); cam_dos()
+    pose(MO, dz=0.12, face=-15, tilt=(0, 14), squash=1.07); enojo_mo(1, 1, 1, ojo=0.12)
+    mano('morado', 250, lift=85); boca_mo('enojo', 'o', 1)
+    show(EXCL, MO.location + Vector((0.5, -0.4, 2.7)), 0.8); cam_morado(push=0.6, lens=44)
 
 @foto('Mira debajo de su tentáculo: ¡una piedrecita pegada!')
 def _():
@@ -247,12 +252,12 @@ def _():
     k = mano('morado', 225, lift=70); p = piedra_bajo(PIEDRA2, 'morado', k)
     cam_bajo('morado', k, p)
 
-@foto('Mira al rojo, que sigue saltando con un tentáculo levantado… ¡a él le pasa lo mismo!')
+@foto('Mira al rojo, que sigue cojeando del mismo tentáculo… ¡a él le pasa lo mismo!')
 def _():
     pose(MO, dx=-0.3, face=50, squash=1.05); enojo_mo(1, 1, 1); boca_mo('enojo', 'o', 1); mirar(OJOS_PR, 1)
     show(EXCL, MO.location + Vector((-0.2, -0.4, 2.7)), 0.8)
     PIEDRA2.hide_render = False; PIEDRA2.location = HOME['morado'][0] + Vector((-1.2, -0.6, 0.07))   # la suya, ya en la arena
-    pico('rojo', face=-20); cam_dos()
+    cojea('rojo', face=-20, mueca=1.3); cam_dos()
 
 @foto('Respira hondo y vuelve a ser morado')
 def _():
@@ -267,18 +272,20 @@ def _():
 
 @foto('Con cuidado, le quita la piedrecita. ¡Pop!')
 def _():
-    pose(RO, face=-10); kr = mano('rojo', 225, lift=60)
-    stuck = punta('rojo', kr) + Vector((0, 0, -BOLA_R - 0.05))
-    d = Vector((math.cos(math.radians(225)), math.sin(math.radians(225)), 0))
-    pose(MO, face=40); k = mano('morado', 45, lift=30)
-    tip = punta('morado', k); target = stuck + d * (BOLA_R + 0.1 + 0.3)
-    MO.location += Vector((target.x - tip.x, target.y - tip.y, 0))
-    tip = punta('morado', k); PIEDRA.hide_render = False; PIEDRA.location = tip - d * (BOLA_R + 0.08)
-    for j, b in enumerate(POP): show(b, stuck + Vector((0.08 * j, -0.05, 0.1 + 0.12 * j)), 1.3)
-    loc = stuck + Vector((0.2, -2.6, 0)); loc.z = 0.35                 # de frente y bajo: se ven las dos bolitas y la piedra
-    cam(tuple(loc), tuple(stuck + Vector((0, 0, 0.1))), 30, 5.0)
+    # de frente: el rojo levanta hacia el morado el tentáculo que duele; el morado acerca el suyo (sin estirarlo)
+    # y la piedrecita queda en el aire entre las dos bolitas, con burbujitas de «pop»
+    pose(RO, face=-25); ojos('rojo', 0.7); kr = mano('rojo', 180, lift=55)
+    pose(MO, face=25); km = mano('morado', 0, lift=55); boca_mo('seria', 'seria', 1); mirar(OJOS_P, 1, -0.3)
+    tr, tm = punta('rojo', kr), punta('morado', km)
+    hueco = 2 * BOLA_R + 0.45                                          # distancia entre las dos bolitas
+    MO.location += Vector((tr.x - tm.x - hueco, tr.y - tm.y, 0))
+    tm = punta('morado', km); mid = (tr + tm) / 2
+    PIEDRA.hide_render = False; PIEDRA.location = mid + Vector((0, -0.05, -0.05))
+    for j, b in enumerate(POP): show(b, mid + Vector((0.1 * (j - 1.5), -0.25, 0.3 + 0.13 * j)), 1.4)
+    c = (MO.location + RO.location) / 2
+    cam((c.x, c.y - 8.6, 1.8), (c.x, c.y, 1.1), 36)
 
-@foto('El rojo deja de saltar. Sigue serio, pero le da un toquecito: su «gracias». El morado sonríe')
+@foto('El rojo ya no cojea. Sigue serio, pero le da un toquecito: su «gracias». El morado sonríe')
 def _():
     pose(MO, dx=-0.35, dy=-1.0, face=40); boca_mo('seria', 'sonrisa', 1)
     PIEDRA.hide_render = False; PIEDRA.location = HOME['piedrecita'][0] + Vector((-0.75, -0.55, 0))

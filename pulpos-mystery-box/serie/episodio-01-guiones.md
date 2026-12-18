@@ -66,12 +66,12 @@
 
 ## Guion 3 · «Le petit caillou» (La piedrecita) · ~45 s · aprobado
 
-**0–3 s · Gancho.** Primer plano del rojo saltando a la pata coja sobre la arena, muy enojado. Un «!» sobre su cabeza. Texto: «Pourquoi il est fâché ?».
+**0–3 s · Gancho.** Primer plano del rojo caminando COJO por la arena (no a la pata coja: apoya poco el tentáculo que le duele y hace una mueca en cada paso), muy enojado. Un «!» sobre su cabeza. Texto: «Pourquoi il est fâché ?».
 **3–10 s.** El morado lo ve e intenta animarlo con lo que conoce: sonríe, baila, hace burbujas. El rojo le da la espalda y se enoja más.
 **10–15 s.** El morado piensa: una bombillita de burbuja aparece encima. Decide **volverse como él** para entenderlo y se vuelve rojo.
-**15–25 s.** Ya rojo, imita los saltos y descubre que pisar duele. Mira debajo de un tentáculo: una **piedrecita** pegada. Mira al rojo y entiende que a él le pasa lo mismo.
+**15–25 s.** Ya rojo, imita su forma de caminar cojeando y descubre que pisar duele. Mira debajo de un tentáculo: una **piedrecita** pegada. Mira al rojo y entiende que a él le pasa lo mismo.
 **25–33 s.** Vuelve a ser morado, se acerca despacio y le quita la piedrecita al rojo con cuidado. *Pop* suave.
-**33–40 s.** El rojo sigue enojado (es su forma de ser), pero deja de saltar. Mira al morado y le da un toquecito con un tentáculo: su «gracias».
+**33–40 s.** El rojo sigue enojado (es su forma de ser), pero deja de cojear. Mira al morado y le da un toquecito con un tentáculo: su «gracias».
 **40–45 s.** Los dos se alejan juntos por la arena del arrecife dejando huellas. Texto: «Derrière la colère, il y a souvent une raison.»
 
 ### Plan del primer render (clay, sin luz ni color)
@@ -82,3 +82,8 @@
 ## Cabecera de la serie (intro) · DEFINITIVA (diseño de Avril)
 - Imagen: `intro/intro_ep01.png` (2000×1414, horizontal). Fondo lavanda `#E2CBF6`; «Octo» rosa `#F995CC` y «Mood» azul claro `#B9E5FC` en letras burbuja con **borde blanco**; debajo «Episode 1 / Le petit caillou» en amarillo crema `#FEF2C9` con borde dorado oscuro.
 - En el vídeo vertical (1080×1920) va centrada sobre el mismo lavanda. Los intentos en 3D (`tools/intro_titulo.py`, `tools/intro_cabecera.py`) quedan solo como práctica.
+
+
+### Storyboard en fotos (guion 3)
+- Método de Avril: primero FOTOS de los momentos importantes unidas por fundidos (`tools/storyboard_ep01.py` + `tools/montar_storyboard.py`), para arreglar la historia; después el vídeo fluido.
+- Vídeo: `practicas/storyboard_ep01_guion3.mp4` (cabecera + 17 fotos, 3 s cada una, nota en español arriba solo para revisar).
