@@ -78,10 +78,6 @@
 - Modelos: pulpo normal (`OctoSmoot.stl`, sin anilla) y pulpo enojado (pendiente de que Avril lo suba; de momento, ojos del normal recortados en diagonal).
 - Fondo: pendiente de elegir entre las 4 fotos de `serie/fondos/` (script `serie/tools/fondos_arrecife.py`).
 
-## Cabecera de la serie (intro)
-- **Letras burbuja GORDITAS** como las impresas de la referencia (alfabeto «Bubble Letters»): una letra de palo limpia (DejaVu Sans Bold) se ENGORDA mucho y por igual (puntas redondas, huecos pequeños) y se infla con sección redonda (tan alta como gruesa). Mate. Cada letra con hueco extra para no pegarse. Bagel y Modak descartadas (finas o sin huecos).
-- Título: «Octo» coral `#CD575B`, «Mood» azul `#8DD0F7`, **borde blanco**. **Fondo pastel lavanda `#DCD3F5`**.
-- Debajo, más pequeño, número y nombre del episodio: letras burbuja **AMARILLAS `#FFD84D` con borde blanco** (engordan menos para que no se cierren la «e» ni la «i»).
-- Las letras salen una a una con un «pop» de burbuja y burbujitas azul `#BAE6FD`. ≈ 4,5 s.
-- Script: `tools/intro_titulo.py -- <dir> --episodio "Épisode 1" --nombre "Le petit caillou"`.
-- `tools/intro_cabecera.py`: primer intento con los pulpos (descartado por ahora; práctica de expresividad).
+## Cabecera de la serie (intro) · DEFINITIVA (diseño de Avril)
+- Imagen: `intro/intro_ep01.png` (2000×1414, horizontal). Fondo lavanda `#E2CBF6`; «Octo» rosa `#F995CC` y «Mood» azul claro `#B9E5FC` en letras burbuja con **borde blanco**; debajo «Episode 1 / Le petit caillou» en amarillo crema `#FEF2C9` con borde dorado oscuro.
+- En el vídeo vertical (1080×1920) va centrada sobre el mismo lavanda. Los intentos en 3D (`tools/intro_titulo.py`, `tools/intro_cabecera.py`) quedan solo como práctica.
