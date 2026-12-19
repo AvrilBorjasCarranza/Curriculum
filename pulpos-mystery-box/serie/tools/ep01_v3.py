@@ -138,6 +138,7 @@ def hacia_delante(k):
     return 1 if (90 - TENT_ANG[k]) % 360 < 180 else -1
 
 MALO = 1                              # tentáculo que duele (delante, a la derecha del personaje): el mismo en los dos
+LADO_MALO = 1 if math.cos(math.radians(TENT_ANG[MALO])) > 0 else -1   # +1: el malo está a su derecha
 LEV_PISA = 50                         # levantado lo justo para que la piedrecita pegada toque la arena
 
 def andar(t, t0, pasos, malo=None):
@@ -154,9 +155,9 @@ def andar(t, t0, pasos, malo=None):
         for k in pareja:
             if k == malo: continue
             tent[k] = (12 * math.sin(math.pi * u), hacia_delante(k) * 14 * math.sin(math.pi * u))
-        if es_malo:                                  # al apoyar el malo: caída corta y seca hacia el lado sano
-            c = math.sin(math.pi * cl((u - 0.45) / 0.55))
-            dz = -0.045 * c; lado = -5.0 * c; incl = 2.5 * c
+        if es_malo:                                  # COJEA DEL LADO DE LA PIEDRA: al apoyar ese tentáculo el cuerpo
+            c = math.sin(math.pi * cl((u - 0.45) / 0.55))   # cae corto y seco hacia ese lado
+            dz = -0.05 * c; lado = LADO_MALO * 6.0 * c; incl = 2.5 * c
         else: dz = 0.025 * math.sin(math.pi * u)
         break
     total = sum(p[0] for p in pasos)
@@ -211,6 +212,9 @@ def cam(loc, target, lens, fstop=11.0):
     c.location = Vector(loc); c.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     d.dof.focus_distance = (Vector(target) - Vector(loc)).length; sc.camera = c
 
+def cam_mueve(a, b, u):
+    cam(tuple(Vector(a[0]).lerp(Vector(b[0]), u)), tuple(Vector(a[1]).lerp(Vector(b[1]), u)), mix(a[2], b[2], u))
+
 def reset():
     for n in ('morado', 'rojo'): tentaculos_reset(n); ojos(n)
     for p in PROPS: p.hide_render = True
@@ -258,14 +262,15 @@ def _(t):
     aparta = K(t, (T_ALTO + 1.3, 0), (T_ALTO + 1.5, 1, 'o'))
     giro = K(t, (T_ALTO + 1.4, 0), (T_ALTO + 1.9, 1, 'back'))             # el cuerpo sigue a la mirada (tarde)
     sacudida = K(t, (T_ALTO - 0.02, 0), (T_ALTO + 0.1, 1, 'o'), (T_ALTO + 0.45, 0, 'io'))
-    cuerpo('rojo', pos.x, pos.y, face + 28 * giro, incl=4 + inc + 5 * mira_abajo - 3 * giro, lado=lado - 4 * sacudida,
+    cuerpo('rojo', pos.x, pos.y, face + 28 * giro, incl=4 + inc + 5 * mira_abajo - 3 * giro, lado=lado + LADO_MALO * 4 * sacudida,
            dz=dz - 0.03 * sacudida)
     tent[MALO] = (lev, 0)
     tentaculos('rojo', tent); piedra_pegada(PIEDRA_R, 'rojo', MALO)
     a = parpadeo(t, [1.6, T_ALTO + 1.32])
     ojos('rojo', gx=0.35 * mira_abajo - 0.9 * aparta, gz=-1.1 * mira_abajo + 0.1 * aparta, a=a)
     # cámara: general, 3/4 baja; paneo lento que acompaña (con retraso) y se asienta cuando él se para
-    sig = Vector((K(t, (0, ini.x), (0.6, ini.x), (T_ALTO + 0.4, fin.x - 0.15)), K(t, (0, ini.y), (T_ALTO + 0.4, fin.y))))
+    medio = ini.lerp(fin, 0.45)                                           # la cámara acompaña solo la mitad del camino:
+    sig = Vector((K(t, (0, medio.x), (0.6, medio.x), (T_ALTO + 0.4, fin.x - 0.15)), K(t, (0, medio.y), (T_ALTO + 0.4, fin.y))))   # así se ve que avanza
     cam((0.1, -8.4, 1.35), (sig.x - 0.2, sig.y + 0.2, 0.95), 38)
 
 # ---- 2 · El morado se sorprende -------------------------------------------------------------
@@ -346,8 +351,8 @@ def _(t):
     boca_mo('seria', 'o', K(t, (2.3, 0), (2.7, 0.6, 'io'), (3.8, 0.6), (4.3, 0, 'io')))
     ojos('rojo', gx=K(t, (0, 0.2), (2.4, 0.5, 'io'), (3.8, 0.5), (4.4, 0.9, 'io')),
          gz=K(t, (0, -0.6), (2.4, -1.1, 'io'), (3.8, -1.1), (4.4, -0.1, 'io')), a=parpadeo(t, [2.12, 4.9]))
-    c = (rx_ + MX_CERCA) / 2
-    cam((c + 0.15, -9.6, 1.2), (c, 0.0, 0.72), 34)
+    c = (rx_ + MX_CERCA) / 2                                               # cámara a la altura de los tentáculos, cerca:
+    cam((c + 0.1, ry_ - 5.4, 0.8), (c, ry_, 0.5), 40)                     # lo importante es la piedrecita (los cuerpos pueden cortarse)
 
 # ---- 5 · Alivio del rojo ------------------------------------------------------------------------
 @prueba(5, 5.0, 'alivio_rojo')
@@ -359,14 +364,16 @@ def _(t):
     toca = K(t, (1.45, 0), (1.6, 1, 'o'), (1.9, 0, 'io'))                     # pequeño contacto con la arena
     inc = K(t, (0.4, 5.0), (1.9, -0.6, 'io'), (2.3, 0.0, 'io'))
     dz = K(t, (0.4, 0.0), (1.9, -0.035, 'io'))
-    gira = K(t, (2.3, 0), (3.2, -14, 'io'))                                     # se vuelve hacia el morado (tarde)
-    cuerpo('rojo', rx_, ry_, face + gira, incl=inc, dz=dz - 0.008 * toca)
+    gira = K(t, (2.2, 0), (3.3, -26, 'io'))                                     # se vuelve hacia el morado (tarde)
+    levanta = K(t, (2.0, 0), (3.0, 1, 'io'))                                   # «levanta la cabeza» al mirarle
+    cuerpo('rojo', rx_, ry_, face + gira, incl=inc - 3 * levanta, dz=dz - 0.008 * toca)
     tentaculos('rojo', {MALO: (lev, 0)})
     # mirada: la piedrecita en la arena → despacio hacia el morado (fuera de cuadro, a la izquierda)
-    gx = K(t, (0, 0.45), (1.9, 0.45), (3.0, 0.75, 'io'))
-    gz = K(t, (0, -1.1), (1.9, -1.1), (3.0, 0.05, 'io'))
+    gx = K(t, (0, 0.45), (1.9, 0.45), (3.0, 1.0, 'io'))
+    gz = K(t, (0, -1.3), (1.9, -1.3), (3.0, 0.25, 'io'))
     ojos('rojo', gx=gx, gz=gz, a=parpadeo(t, [1.0], lento=(3.6,)))
-    cam((0.0, -5.9, 1.3), (1.1, 0.0, 0.9), 34)
+    # la cámara se acerca despacio a la cara justo cuando cambia la mirada
+    cam_mueve(((0.0, -5.9, 1.3), (1.1, 0.0, 0.9), 34), ((-0.05, -4.1, 1.4), (0.55, -0.3, 1.2), 38), K(t, (1.7, 0), (3.4, 1, 'io')))
 
 # ================================================================ render
 seg, nombre, fn = PRUEBAS[PRUEBA]
